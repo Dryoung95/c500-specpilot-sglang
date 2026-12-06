@@ -11,18 +11,27 @@ export XINFER_SHARED=${XINFER_SHARED:-$SPECPILOT_DATA/shared}
 export SPECPILOT_WORK=${SPECPILOT_WORK:-$SPECPILOT_DATA/work}
 export XINFER_WORK=$SPECPILOT_WORK
 export INFER_WORK=$SPECPILOT_WORK
-export INFER_VENV=${INFER_VENV:-$XINFER_SHARED/venv}
 export SPECPILOT_SETTING=${SPECPILOT_SETTING:-h100_c1_qwen38-27b_dflash2}
 eval "$(python3 "$INFER_REPO/research/scripts/protocol_env.py")"
 export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
-# torch 2.13+cu130 needs an R580 driver; on older drivers it runs via NVIDIA's forward-compat libcuda
-# (installed by scripts/setup_env.sh).
-_COMPAT=$XINFER_SHARED/cuda-compat/usr/local/cuda-13.0/compat
-_CU13=$INFER_VENV/lib/python3.11/site-packages/nvidia/cu13
-if [ -e "$_COMPAT/libcuda.so.1" ]; then
-  case ":${LD_LIBRARY_PATH:-}:" in *":$_COMPAT:"*) ;; *) export LD_LIBRARY_PATH=$_COMPAT${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH};; esac
+if [[ $SPECPILOT_SETTING == c500_cl_qwen38-27b_dflash2 ]]; then
+  export INFER_VENV=${INFER_VENV:-/opt/conda}
+  export PATH=$INFER_VENV/bin:$PATH VIRTUAL_ENV=$INFER_VENV
+  _MACA_PYTHON=$XINFER_SHARED/maca-python
+  if [[ -d $_MACA_PYTHON && :${PYTHONPATH:-}: != *":$_MACA_PYTHON:"* ]]; then
+    export PYTHONPATH=${PYTHONPATH:+$PYTHONPATH:}$_MACA_PYTHON
+  fi
+  unset _MACA_PYTHON
+else
+  export INFER_VENV=${INFER_VENV:-$XINFER_SHARED/venv}
+  # Use NVIDIA's forward-compat libcuda from scripts/setup_env.sh when available.
+  _COMPAT=$XINFER_SHARED/cuda-compat/usr/local/cuda-13.0/compat
+  _CU13=$INFER_VENV/lib/python3.11/site-packages/nvidia/cu13
+  if [ -e "$_COMPAT/libcuda.so.1" ]; then
+    case ":${LD_LIBRARY_PATH:-}:" in *":$_COMPAT:"*) ;; *) export LD_LIBRARY_PATH=$_COMPAT${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH};; esac
+  fi
+  export CUDA_HOME=$_CU13 PATH=$INFER_VENV/bin:$_CU13/bin:$PATH VIRTUAL_ENV=$INFER_VENV
 fi
-export CUDA_HOME=$_CU13 PATH=$INFER_VENV/bin:$_CU13/bin:$PATH VIRTUAL_ENV=$INFER_VENV
 export HF_HOME=$XINFER_SHARED/hf HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
 # Build caches. scripts/serve.sh gives every engine tree its own SGLANG_CACHE_DIR, TORCH_EXTENSIONS_DIR and
 # SGLANG_JIT_CACHE_DIR; the defaults below only fill gaps. Content-keyed caches (Triton, Inductor, FlashInfer, DeepGEMM,

@@ -34,15 +34,7 @@ _is_npu = is_npu()
 _is_xpu = is_xpu()
 _is_mps = is_mps()
 if _is_cuda or _is_hip:
-    from sgl_kernel.kvcacheio import (
-        transfer_kv_all_layer_direct_lf_pf,
-        transfer_kv_all_layer_mla,
-        transfer_kv_all_layer_mla_lf_pf,
-        transfer_kv_direct,
-        transfer_kv_per_layer_direct_pf_lf,
-        transfer_kv_per_layer_mla,
-        transfer_kv_per_layer_mla_pf_lf,
-    )
+    from sgl_kernel import kvcacheio
 
 logger = logging.getLogger(__name__)
 
@@ -258,7 +250,7 @@ class DSAIndexerPoolHost(HostKVCache):
         use_kernel = io_backend == "kernel" and self.indexer_page_stride_size % 8 == 0
         if use_kernel:
             if self.layout == "layer_first":
-                transfer_kv_per_layer_mla(
+                kvcacheio.transfer_kv_per_layer_mla(
                     src=self.index_k_with_scale_buffer[host_layer_id],
                     dst=device_pool.index_k_with_scale_buffer[device_layer_id],
                     src_indices=host_page_indices,
@@ -266,7 +258,7 @@ class DSAIndexerPoolHost(HostKVCache):
                     item_size=self.indexer_page_stride_size,
                 )
             elif self.layout == "page_first":
-                transfer_kv_per_layer_mla_pf_lf(
+                kvcacheio.transfer_kv_per_layer_mla_pf_lf(
                     src=self.index_k_with_scale_buffer,
                     dst=device_pool.index_k_with_scale_buffer[device_layer_id],
                     src_indices=host_page_indices,
@@ -279,7 +271,7 @@ class DSAIndexerPoolHost(HostKVCache):
                 raise ValueError(f"Unsupported layout: {self.layout}")
         elif io_backend == "direct":
             if self.layout == "layer_first":
-                transfer_kv_direct(
+                kvcacheio.transfer_kv_direct(
                     src_layers=[self.index_k_with_scale_buffer[host_layer_id]],
                     dst_layers=[device_pool.index_k_with_scale_buffer[device_layer_id]],
                     src_indices=host_page_indices,
@@ -287,7 +279,7 @@ class DSAIndexerPoolHost(HostKVCache):
                     page_size=1,
                 )
             elif self.layout == "page_first_direct":
-                transfer_kv_per_layer_direct_pf_lf(
+                kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                     src_ptrs=[self.index_k_with_scale_buffer],
                     dst_ptrs=[device_pool.index_k_with_scale_buffer[device_layer_id]],
                     src_indices=host_page_indices,
@@ -323,7 +315,7 @@ class DSAIndexerPoolHost(HostKVCache):
         use_kernel = io_backend == "kernel" and self.indexer_page_stride_size % 8 == 0
         if use_kernel:
             if self.layout == "layer_first":
-                transfer_kv_per_layer_mla(
+                kvcacheio.transfer_kv_per_layer_mla(
                     src=device_pool.index_k_with_scale_buffer[device_layer_id],
                     dst=self.index_k_with_scale_buffer[host_layer_id],
                     src_indices=device_page_indices,
@@ -339,7 +331,7 @@ class DSAIndexerPoolHost(HostKVCache):
                 raise ValueError(f"Unsupported layout: {self.layout}")
         elif io_backend == "direct":
             if self.layout == "layer_first":
-                transfer_kv_direct(
+                kvcacheio.transfer_kv_direct(
                     src_layers=[device_pool.index_k_with_scale_buffer[device_layer_id]],
                     dst_layers=[self.index_k_with_scale_buffer[host_layer_id]],
                     src_indices=device_page_indices,
@@ -384,7 +376,7 @@ class DSAIndexerPoolHost(HostKVCache):
         use_kernel = io_backend == "kernel" and self.indexer_page_stride_size % 8 == 0
         if use_kernel:
             if self.layout == "layer_first":
-                transfer_kv_all_layer_mla(
+                kvcacheio.transfer_kv_all_layer_mla(
                     src_layers=self.index_k_device_ptrs,
                     dst_layers=self.index_k_data_ptrs,
                     src_indices=device_page_indices,
@@ -404,7 +396,7 @@ class DSAIndexerPoolHost(HostKVCache):
                         element_size=self.indexer_page_stride_size,
                     )
                 else:
-                    transfer_kv_all_layer_mla_lf_pf(
+                    kvcacheio.transfer_kv_all_layer_mla_lf_pf(
                         src_layers=self.index_k_device_ptrs,
                         dst=self.index_k_with_scale_buffer,
                         src_indices=device_page_indices,
@@ -417,7 +409,7 @@ class DSAIndexerPoolHost(HostKVCache):
                 raise ValueError(f"Unsupported layout: {self.layout}")
         elif io_backend == "direct":
             if self.layout == "layer_first":
-                transfer_kv_direct(
+                kvcacheio.transfer_kv_direct(
                     src_layers=self.packed_device_index_buffers,
                     dst_layers=self.index_k_data_refs,
                     src_indices=device_page_indices,
@@ -425,7 +417,7 @@ class DSAIndexerPoolHost(HostKVCache):
                     page_size=1,
                 )
             elif self.layout == "page_first_direct":
-                transfer_kv_all_layer_direct_lf_pf(
+                kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                     src_ptrs=self.packed_device_index_buffers,
                     dst_ptrs=[self.index_k_with_scale_buffer],
                     src_indices=device_page_indices,

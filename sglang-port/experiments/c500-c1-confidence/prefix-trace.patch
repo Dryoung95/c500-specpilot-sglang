@@ -1,0 +1,44 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -323,6 +323,12 @@
+         candidate_ids, scores = _selector_lattice(self.draft_model, hs, block_ids[:, 0])
+         if self.tree_cfg is not None:  # SPECPILOT_TREE
+             tree = _dtree.slice_buffers(self.tree_out, bs)
++            if os.environ.get("SPECPILOT_C500_LATTICE_AUDIT"):
++                if not hasattr(self, "_trace_lattice_ids"):
++                    self._trace_lattice_ids = torch.empty_like(candidate_ids)
++                    self._trace_lattice_scores = torch.empty_like(scores)
++                self._trace_lattice_ids.copy_(candidate_ids)
++                self._trace_lattice_scores.copy_(scores)
+             _dtree.build_tree(
+                 scores,
+                 candidate_ids,
+@@ -3128,12 +3134,27 @@
+                 logits = logits_output.next_token_logits.float()
+                 top = logits.topk(5, dim=-1)
+                 logger.info(
+-                    "C500_VERIFY prefix=%s draft_ms=%.3f verify_ms=%.3f accept_ms=%.3f commit_ms=%.3f path=%s tokens=%s top_ids=%s top_logits=%s",
++                    "C500_VERIFY prefix=%s draft_ms=%.3f verify_ms=%.3f accept_ms=%.3f commit_ms=%.3f path=%s tokens=%s top_ids=%s top_logits=%s rid=%s parents=%s predicted=%s",
+                     prefix_lens.tolist(), 1000 * (trace_verify - trace_start),
+                     1000 * (trace_accept - trace_verify), 1000 * (trace_commit - trace_accept),
+                     1000 * (trace_end - trace_commit), tree_acc["path"].tolist(),
+                     candidates.tolist(), top.indices.tolist(), top.values.tolist(),
++                    batch.reqs[0].rid, tree_step["parents"].tolist(), target_predict.tolist(),
+                 )
++                audit_path = os.environ.get("SPECPILOT_C500_LATTICE_AUDIT")
++                if audit_path and self._draft_sampler is not None and draft_out.can_run_graph:
++                    import base64
++                    import json
++
++                    scores = self._draft_sampler._trace_lattice_scores[0].float().cpu()
++                    with open(audit_path, "a") as handle:
++                        handle.write(json.dumps({
++                            "rid": batch.reqs[0].rid,
++                            "prefix": prefix_lens[0].item(),
++                            "accepted": tree_acc["accept_len"][0].item(),
++                            "candidate_ids": self._draft_sampler._trace_lattice_ids[0].tolist(),
++                            "scores_f32": base64.b64encode(scores.numpy().tobytes()).decode("ascii"),
++                        }) + "\n")
+         if on_publish is not None and not self._d8r_in_q:
+             on_publish(new_seq_lens)
+ 

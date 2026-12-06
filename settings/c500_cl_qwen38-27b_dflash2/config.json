@@ -1,0 +1,81 @@
+{
+  "setting": "c500_cl_qwen38-27b_dflash2",
+  "hardware": "MetaX C500",
+  "regime": "single request (batch 1)",
+  "models": {
+    "target": {
+      "hf": "Qwen/Qwen3.8-27B",
+      "revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
+      "dir": "Qwen3.8-27B"
+    },
+    "drafter": {
+      "hf": "z-lab/Qwen3.8-27B-DFlash2",
+      "revision": "50307d4c4cde6860d4eee73e2547cd786fe8e8a4",
+      "dir": "Qwen3.8-27B-DFlash2"
+    }
+  },
+  "precision": "bf16",
+  "concurrency_levels": [
+    1
+  ],
+  "keep_special_tokens": false,
+  "dspark": false,
+  "stock": {
+    "block_size": 8,
+    "server_flags": [
+      "--dtype",
+      "bfloat16",
+      "--grammar-backend",
+      "none",
+      "--sampling-backend",
+      "pytorch",
+      "--attention-backend",
+      "triton",
+      "--mem-fraction-static",
+      "0.95",
+      "--max-running-requests",
+      "1",
+      "--max-total-tokens",
+      "4096",
+      "--context-length",
+      "4096",
+      "--disable-cuda-graph",
+      "--disable-radix-cache"
+    ],
+    "spec_flags": [
+      "--speculative-algorithm",
+      "DFLASH"
+    ],
+    "ar_flags": [
+      "--cuda-graph-config",
+      "{\"decode\":{\"backend\":\"full\",\"max_bs\":1},\"prefill\":{\"backend\":\"disabled\"}}"
+    ],
+    "server_env": {
+      "SGLANG_IS_FLASHINFER_AVAILABLE": "0",
+      "SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK": "1",
+      "SGLANG_GDN_CHUNK_H_BV": "16",
+      "SGLANG_GDN_CHUNK_H_NUM_STAGES": "1",
+      "SGLANG_ENABLE_GDN_DECODE_FUSED_PROJ_CONV": "0",
+      "SGLANG_CUDA_COREDUMP_BEFORE_CRASH": "0",
+      "SGLANG_PYSPY_DUMP_BEFORE_CRASH": "0"
+    },
+    "launch_args": [
+      "--cuda-graph-config",
+      "{\"decode\":{\"backend\":\"full\",\"max_bs\":1},\"prefill\":{\"backend\":\"disabled\"}}"
+    ]
+  },
+  "final": {
+    "name": "bf16-tree32",
+    "block_size": 32,
+    "launch_args": [
+      "--cuda-graph-config",
+      "{\"decode\":{\"backend\":\"full\",\"max_bs\":1},\"prefill\":{\"backend\":\"disabled\"}}"
+    ],
+    "env": {
+      "SPECPILOT_TREE_MODE": "ddtree",
+      "SPECPILOT_TREE_GDN": "paths",
+      "SPECPILOT_X4_POST_KV_RESERVE_GIB": "0"
+    },
+    "overlay": "h100_c1_qwen38-27b_dflash2"
+  }
+}

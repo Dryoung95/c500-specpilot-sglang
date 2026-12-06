@@ -47,20 +47,7 @@ _is_npu = is_npu()
 _is_xpu = is_xpu()
 _is_mps = is_mps()
 if _is_cuda or _is_hip:
-    from sgl_kernel.kvcacheio import (
-        transfer_kv_all_layer,
-        transfer_kv_all_layer_direct_lf_pf,
-        transfer_kv_all_layer_lf_pf,
-        transfer_kv_all_layer_lf_ph,
-        transfer_kv_all_layer_mla_lf_pf,
-        transfer_kv_direct,
-        transfer_kv_per_layer,
-        transfer_kv_per_layer_direct_pf_lf,
-        transfer_kv_per_layer_mla,
-        transfer_kv_per_layer_mla_pf_lf,
-        transfer_kv_per_layer_pf_lf,
-        transfer_kv_per_layer_ph_lf,
-    )
+    from sgl_kernel import kvcacheio
 if _is_npu:
     from sgl_kernel_npu.kvcacheio import TransferDirection, transfer_kv_dim_exchange
 
@@ -276,7 +263,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                         element_dim=self.element_dim,
                     )
                 else:
-                    transfer_kv_per_layer(
+                    kvcacheio.transfer_kv_per_layer(
                         src_k=self.k_buffer[host_layer_id],
                         dst_k=device_pool.k_buffer[device_layer_id],
                         src_v=self.v_buffer[host_layer_id],
@@ -300,7 +287,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                         element_dim=self.element_dim,
                     )
                 else:
-                    transfer_kv_per_layer_pf_lf(
+                    kvcacheio.transfer_kv_per_layer_pf_lf(
                         src_k=self.k_buffer,
                         dst_k=device_pool.k_buffer[device_layer_id],
                         src_v=self.v_buffer,
@@ -312,7 +299,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                         src_layout_dim=self.layout_dim,
                     )
             elif self.layout == "page_head":
-                transfer_kv_per_layer_ph_lf(
+                kvcacheio.transfer_kv_per_layer_ph_lf(
                     src_k=self.k_buffer,
                     dst_k=device_pool.k_buffer[device_layer_id],
                     src_v=self.v_buffer,
@@ -329,7 +316,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                 raise ValueError(f"Unsupported layout: {self.layout}")
         elif io_backend == "direct":
             if self.layout == "layer_first":
-                transfer_kv_direct(
+                kvcacheio.transfer_kv_direct(
                     src_layers=[
                         self.k_buffer[host_layer_id],
                         self.v_buffer[host_layer_id],
@@ -343,7 +330,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                     page_size=self.page_size,
                 )
             elif self.layout == "page_first_direct":
-                transfer_kv_per_layer_direct_pf_lf(
+                kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                     src_ptrs=[self.k_buffer, self.v_buffer],
                     dst_ptrs=[
                         device_pool.k_buffer[device_layer_id],
@@ -426,7 +413,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                         element_size=self.element_dim * self.dtype.itemsize,
                     )
                 else:
-                    transfer_kv_all_layer(
+                    kvcacheio.transfer_kv_all_layer(
                         src_k_layers=device_k_data_ptrs,
                         dst_k_layers=self.k_data_ptrs,
                         src_v_layers=device_v_data_ptrs,
@@ -450,7 +437,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                         page_size=self.page_size,
                     )
                 else:
-                    transfer_kv_all_layer_lf_pf(
+                    kvcacheio.transfer_kv_all_layer_lf_pf(
                         src_k_layers=device_k_data_ptrs,
                         dst_k=self.k_buffer,
                         src_v_layers=device_v_data_ptrs,
@@ -462,7 +449,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                         num_layers=self.layer_num,
                     )
             elif self.layout == "page_head":
-                transfer_kv_all_layer_lf_ph(
+                kvcacheio.transfer_kv_all_layer_lf_ph(
                     src_k_layers=device_k_data_ptrs,
                     dst_k=self.k_buffer,
                     src_v_layers=device_v_data_ptrs,
@@ -479,7 +466,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                 raise ValueError(f"Unsupported layout: {self.layout}")
         elif io_backend == "direct":
             if self.layout == "layer_first":
-                transfer_kv_direct(
+                kvcacheio.transfer_kv_direct(
                     src_layers=device_kv_buffers,
                     dst_layers=self.host_kv_data_refs,
                     src_indices=device_indices,
@@ -487,7 +474,7 @@ class MHATokenToKVPoolHost(HostKVCache):
                     page_size=self.page_size,
                 )
             elif self.layout == "page_first_direct":
-                transfer_kv_all_layer_direct_lf_pf(
+                kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                     src_ptrs=device_kv_buffers,
                     dst_ptrs=[self.k_buffer, self.v_buffer],
                     src_indices=device_indices,
@@ -841,7 +828,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                         element_dim=self.element_dim,
                     )
                 else:
-                    transfer_kv_per_layer_mla(
+                    kvcacheio.transfer_kv_per_layer_mla(
                         src=self.k_buffer[layer_id],
                         dst=device_pool.k_buffer[layer_id],
                         src_indices=host_indices,
@@ -858,7 +845,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                         element_dim=self.element_dim,
                     )
                 else:
-                    transfer_kv_per_layer_mla_pf_lf(
+                    kvcacheio.transfer_kv_per_layer_mla_pf_lf(
                         src=self.k_buffer,
                         dst=device_pool.k_buffer[layer_id],
                         src_indices=host_indices,
@@ -871,7 +858,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                 raise ValueError(f"Unsupported layout: {self.layout}")
         elif io_backend == "direct":
             if self.layout == "layer_first":
-                transfer_kv_direct(
+                kvcacheio.transfer_kv_direct(
                     src_layers=[self.k_buffer[layer_id]],
                     dst_layers=[device_pool.k_buffer[layer_id]],
                     src_indices=host_indices,
@@ -879,7 +866,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                     page_size=self.page_size,
                 )
             elif self.layout == "page_first_direct":
-                transfer_kv_per_layer_direct_pf_lf(
+                kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                     src_ptrs=[self.k_buffer],
                     dst_ptrs=[device_pool.k_buffer[layer_id]],
                     src_indices=host_indices,
@@ -908,7 +895,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                         )
                 else:
                     for layer_id in range(self.layer_num):
-                        transfer_kv_per_layer_mla(
+                        kvcacheio.transfer_kv_per_layer_mla(
                             src=device_pool.k_buffer[layer_id],
                             dst=self.k_buffer[layer_id],
                             src_indices=device_indices,
@@ -927,7 +914,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                         element_size=self.element_dim * self.dtype.itemsize,
                     )
                 else:
-                    transfer_kv_all_layer_mla_lf_pf(
+                    kvcacheio.transfer_kv_all_layer_mla_lf_pf(
                         src_layers=self.k_device_ptrs,
                         dst=self.k_buffer,
                         src_indices=device_indices,
@@ -940,7 +927,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                 raise ValueError(f"Unsupported layout: {self.layout}")
         elif io_backend == "direct":
             if self.layout == "layer_first":
-                transfer_kv_direct(
+                kvcacheio.transfer_kv_direct(
                     src_layers=device_pool.k_buffer,
                     dst_layers=self.k_data_refs,
                     src_indices=device_indices,
@@ -948,7 +935,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
                     page_size=self.page_size,
                 )
             elif self.layout == "page_first_direct":
-                transfer_kv_all_layer_direct_lf_pf(
+                kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                     src_ptrs=device_pool.k_buffer,
                     dst_ptrs=[self.k_buffer],
                     src_indices=device_indices,
@@ -1194,7 +1181,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
                     f"Unsupported layout for models with head_dim != v_head_dim "
                     f"and io_backend='kernel': {self.layout}; expected 'page_first'."
                 )
-            transfer_kv_per_layer_mla_pf_lf(
+            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
                 src=self.k_buffer,
                 dst=device_pool.k_buffer[device_layer_id],
                 src_indices=host_indices,
@@ -1203,7 +1190,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
                 item_size=self._k_token_stride_size(),
                 src_layout_dim=self._k_layout_dim(),
             )
-            transfer_kv_per_layer_mla_pf_lf(
+            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
                 src=self.v_buffer,
                 dst=device_pool.v_buffer[device_layer_id],
                 src_indices=host_indices,
@@ -1219,7 +1206,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
                     f"and io_backend='direct': {self.layout}; expected "
                     "'page_first_direct'."
                 )
-            transfer_kv_per_layer_direct_pf_lf(
+            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                 src_ptrs=[self.k_buffer],
                 dst_ptrs=[device_pool.k_buffer[device_layer_id]],
                 src_indices=host_indices,
@@ -1227,7 +1214,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
                 layer_id=host_layer_id,
                 page_size=self.page_size,
             )
-            transfer_kv_per_layer_direct_pf_lf(
+            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                 src_ptrs=[self.v_buffer],
                 dst_ptrs=[device_pool.v_buffer[device_layer_id]],
                 src_indices=host_indices,
@@ -1274,7 +1261,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
                     page_size=self.page_size,
                 )
             else:
-                transfer_kv_all_layer_mla_lf_pf(
+                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
                     src_layers=device_k_data_ptrs,
                     dst=self.k_buffer,
                     src_indices=device_indices,
@@ -1283,7 +1270,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
                     dst_layout_dim=self._k_layout_dim(),
                     num_layers=self.layer_num,
                 )
-                transfer_kv_all_layer_mla_lf_pf(
+                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
                     src_layers=device_v_data_ptrs,
                     dst=self.v_buffer,
                     src_indices=device_indices,
@@ -1299,14 +1286,14 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
                     f"and io_backend='direct': {self.layout}; expected "
                     "'page_first_direct'."
                 )
-            transfer_kv_all_layer_direct_lf_pf(
+            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                 src_ptrs=device_k_buffers,
                 dst_ptrs=[self.k_buffer],
                 src_indices=device_indices,
                 dst_indices=host_indices,
                 page_size=self.page_size,
             )
-            transfer_kv_all_layer_direct_lf_pf(
+            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                 src_ptrs=device_v_buffers,
                 dst_ptrs=[self.v_buffer],
                 src_indices=device_indices,

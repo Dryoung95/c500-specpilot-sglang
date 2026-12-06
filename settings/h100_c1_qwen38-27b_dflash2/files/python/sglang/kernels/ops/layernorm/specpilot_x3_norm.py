@@ -10,6 +10,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 
 # Rows above this keep the stock kernel; 0 (unset) disables the path.
@@ -34,13 +36,13 @@ def _x3_gemma_add_rmsnorm_kernel(
     D2_EARLY: tl.constexpr = False,
 ):
     if D2_EARLY:  # SPECPILOT_D2
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     row = tl.program_id(0).to(tl.int64)
     cols = tl.arange(0, BLOCK)
     m = cols < N
     w = tl.load(w_ptr + cols, m, 0.0).to(tl.float32)
     if USE_GDC:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
     x = tl.load(x_ptr + row * stride_x + cols, m, 0.0).to(tl.float32)
     r = tl.load(r_ptr + row * stride_r + cols, m, 0.0).to(tl.float32)
     s = x + r
@@ -49,7 +51,7 @@ def _x3_gemma_add_rmsnorm_kernel(
     rstd = tl.rsqrt(var + eps)
     y = s * rstd * (1.0 + w)
     if USE_GDC:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     tl.store(x_ptr + row * stride_x + cols, y.to(x_ptr.dtype.element_ty), m)
 
 

@@ -1,0 +1,554 @@
+[
+  {
+    "id": "mmlu/all/test/0",
+    "seconds": [
+      14.459641603054479,
+      3.649747659917921
+    ],
+    "tokens": [
+      306,
+      306
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "B",
+      "B"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "mmlu/all/test/1",
+    "seconds": [
+      32.58755942899734,
+      6.013440018054098
+    ],
+    "tokens": [
+      690,
+      551
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "C",
+      "C"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "mmlu/all/test/2",
+    "seconds": [
+      27.798127172049135,
+      5.929095336003229
+    ],
+    "tokens": [
+      589,
+      589
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "D",
+      "D"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "mmlu/all/test/3",
+    "seconds": [
+      20.12198814190924,
+      7.262235311092809
+    ],
+    "tokens": [
+      426,
+      519
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "B",
+      "B"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "mmlu/all/test/4",
+    "seconds": [
+      19.7565324800089,
+      4.554444347973913
+    ],
+    "tokens": [
+      418,
+      418
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "B",
+      "B"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "mmlu/all/test/5",
+    "seconds": [
+      29.39409821596928,
+      6.972497455077246
+    ],
+    "tokens": [
+      622,
+      549
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "A",
+      "A"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "mmlu/all/test/6",
+    "seconds": [
+      24.188856252934784,
+      4.913172891829163
+    ],
+    "tokens": [
+      512,
+      375
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "A",
+      "A"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "mmlu/all/test/7",
+    "seconds": [
+      21.567632287973538,
+      6.611667674034834
+    ],
+    "tokens": [
+      457,
+      457
+    ],
+    "correct": [
+      false,
+      false
+    ],
+    "predictions": [
+      "C",
+      "C"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "mmlu/all/test/8",
+    "seconds": [
+      24.820456804009154,
+      11.144464350072667
+    ],
+    "tokens": [
+      526,
+      813
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "B",
+      "B"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "mmlu/all/test/9",
+    "seconds": [
+      9.533336445922032,
+      2.7191848419606686
+    ],
+    "tokens": [
+      201,
+      209
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "C",
+      "C"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "gsm8k/main/0",
+    "seconds": [
+      4.283670136006549,
+      1.3940240861847997
+    ],
+    "tokens": [
+      89,
+      89
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "18",
+      "18"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "gsm8k/main/1",
+    "seconds": [
+      2.9724941099993885,
+      1.0117408488877118
+    ],
+    "tokens": [
+      61,
+      61
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "3",
+      "3"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "gsm8k/main/2",
+    "seconds": [
+      97.91925043007359,
+      12.82967340410687
+    ],
+    "tokens": [
+      2048,
+      1045
+    ],
+    "correct": [
+      false,
+      true
+    ],
+    "predictions": [
+      null,
+      "70000"
+    ],
+    "truncated": [
+      true,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "gsm8k/main/3",
+    "seconds": [
+      3.075434706173837,
+      1.1046542159747332
+    ],
+    "tokens": [
+      63,
+      63
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "540",
+      "540"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "gsm8k/main/4",
+    "seconds": [
+      12.530911944806576,
+      3.069773013005033
+    ],
+    "tokens": [
+      264,
+      264
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "20",
+      "20"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "gsm8k/main/5",
+    "seconds": [
+      16.99340879288502,
+      3.505922729149461
+    ],
+    "tokens": [
+      360,
+      331
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "64",
+      "64"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "gsm8k/main/6",
+    "seconds": [
+      6.241819811053574,
+      1.4689512341283262
+    ],
+    "tokens": [
+      131,
+      137
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "260",
+      "260"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "gsm8k/main/7",
+    "seconds": [
+      19.302932711783797,
+      3.9311308241449296
+    ],
+    "tokens": [
+      409,
+      409
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "160",
+      "160"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "gsm8k/main/8",
+    "seconds": [
+      29.024206164991483,
+      6.902184851933271
+    ],
+    "tokens": [
+      614,
+      606
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "45",
+      "45"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "gsm8k/main/9",
+    "seconds": [
+      9.71262863301672,
+      2.0955319909844548
+    ],
+    "tokens": [
+      205,
+      205
+    ],
+    "correct": [
+      true,
+      true
+    ],
+    "predictions": [
+      "460",
+      "460"
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": true
+  },
+  {
+    "id": "HumanEval/0",
+    "seconds": [
+      24.42182628205046,
+      5.439067571889609
+    ],
+    "tokens": [
+      516,
+      452
+    ],
+    "correct": [
+      null,
+      null
+    ],
+    "predictions": [
+      null,
+      null
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "HumanEval/1",
+    "seconds": [
+      37.60929338587448,
+      10.339159864932299
+    ],
+    "tokens": [
+      794,
+      771
+    ],
+    "correct": [
+      null,
+      null
+    ],
+    "predictions": [
+      null,
+      null
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "exact": false
+  },
+  {
+    "id": "HumanEval/2",
+    "seconds": [
+      22.647082787007093,
+      33.72233669087291
+    ],
+    "tokens": [
+      479,
+      2048
+    ],
+    "correct": [
+      null,
+      null
+    ],
+    "predictions": [
+      null,
+      null
+    ],
+    "truncated": [
+      false,
+      true
+    ],
+    "exact": false
+  }
+]

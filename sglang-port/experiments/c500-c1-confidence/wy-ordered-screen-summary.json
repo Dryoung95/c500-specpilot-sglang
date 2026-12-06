@@ -1,0 +1,38 @@
+[
+  {
+    "run": "wy-ordered-0",
+    "rounds": 396,
+    "seconds": 29.177863751072437,
+    "match": 18,
+    "differences": []
+  },
+  {
+    "run": "wy-ordered-0.8",
+    "rounds": 392,
+    "seconds": 29.127617585705593,
+    "match": 15,
+    "differences": [
+      {
+        "id": "gsm8k/main/12",
+        "offset": 128,
+        "position": 71,
+        "control": 16,
+        "candidate": 22
+      },
+      {
+        "id": "HumanEval/5",
+        "offset": 128,
+        "position": 121,
+        "control": 11,
+        "candidate": 2830
+      },
+      {
+        "id": "HumanEval/7",
+        "offset": 0,
+        "position": 43,
+        "control": 18904,
+        "candidate": 494
+      }
+    ]
+  }
+]

@@ -1,0 +1,4 @@
+torch 2.6.0+metax3.1.0.4
+triton 3.0.0
+sglang /tmp/c500-github-release.khJD5Y/verified-runtime/engines/c500_cl_qwen38-27b_dflash2-c1/python/sglang/__init__.py
+sgl_kernel /opt/conda/lib/python3.10/site-packages/sgl_kernel/__init__.py

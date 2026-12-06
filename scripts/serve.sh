@@ -20,7 +20,7 @@ ENG=$SPECPILOT_WORK/engines/$SETTING-$KIND
 LOG=$SPECPILOT_WORK/logs/server_${SETTING}_${ARM}_$PORT.log
 mkdir -p "$(dirname "$LOG")"
 # Engine import path, per-engine build caches, and for the final its env switches / block size / launch args.
-EXPORTS=$(python3 - "$REPO" "$SETTING" "$KIND" "$ENG" "$XINFER_SHARED" <<'PY'
+EXPORTS=$(python3 - "$REPO" "$SETTING" "$KIND" "$ENG" "$XINFER_SHARED" "$ARM" <<'PY'
 import json, shlex, sys
 from pathlib import Path
 repo, setting, kind, eng, shared = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
@@ -30,7 +30,7 @@ own = shared / "cache/engines" / sha[:16]
 env = {"XINFER_ENGINE": eng / "python", "XINFER_LAB": eng / "lab", "PYTHONPATH": f"{eng / 'python'}:{eng / 'lab'}",
        "SGLANG_CACHE_DIR": own / "sglang", "SGLANG_JIT_CACHE_DIR": own / "sglang/jit",
        "TORCH_EXTENSIONS_DIR": own / "torch_extensions", "SNAPSHOT_SHA": sha}
-launch = []
+launch = cfg["stock"].get("launch_args", []) if sys.argv[6] == "stock" else []
 if kind == "final":
     f = cfg["final"]
     env["SPECPILOT_BLOCK_SIZE"] = f["block_size"]
@@ -42,9 +42,16 @@ for k, v in env.items():
 print(f"LAUNCH=({' '.join(shlex.quote(x) for x in launch)})")
 PY
 )
-PASS=(HOME="$HOME" USER="$USER" LOGNAME="$USER" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 TERM=dumb
+RUN_USER=${USER:-$(id -un)}
+PASS=(HOME="$HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 TERM=dumb
       SPECPILOT_DATA="$SPECPILOT_DATA" XINFER_SHARED="$XINFER_SHARED" SPECPILOT_WORK="$SPECPILOT_WORK"
       SPECPILOT_SETTING="$SETTING" CUDA_VISIBLE_DEVICES="$GPU" SPECPILOT_NCCL_PORT=$((PORT + 1)))
+if [[ $SETTING == c500_cl_qwen38-27b_dflash2 ]]; then
+  PASS+=(INFER_VENV="$INFER_VENV")
+  for name in MACA_PATH MACA_CLANG_PATH LD_LIBRARY_PATH; do
+    [[ -v $name ]] && PASS+=("$name=${!name}")
+  done
+fi
 [ -n "${HF_TOKEN:-}" ] && PASS+=(HF_TOKEN="$HF_TOKEN")
 echo "[serve] $SETTING $ARM on GPU $GPU port $PORT (engine $ENG, log $LOG)"
 env -i "${PASS[@]}" bash -c '

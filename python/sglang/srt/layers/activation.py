@@ -40,6 +40,7 @@ from sglang.srt.utils import (
     is_cpu,
     is_cuda,
     is_hip,
+    is_maca,
     is_musa,
     is_npu,
     is_xpu,
@@ -83,6 +84,8 @@ if _is_cuda:
     _jit_act_max_vec_bytes: Optional[int] = None
 
     def _jit_act_supported(out: torch.Tensor) -> bool:
+        if is_maca():
+            return False
         global _jit_act_max_vec_bytes
         if _jit_act_max_vec_bytes is None:
             major, _ = torch.cuda.get_device_capability()

@@ -1,0 +1,160 @@
+--- a/python/sglang/srt/speculative/specpilot_tree_gdn.py
++++ b/python/sglang/srt/speculative/specpilot_tree_gdn.py
+@@ -11,6 +11,7 @@
+ 
+ import os
+ 
++import torch
+ import triton
+ import triton.language as tl
+ from sglang.kernels.triton_pdl import gdc_launch_dependents
+@@ -20,6 +21,7 @@
+ # SPECPILOT_K: tree-WY verify (SPECPILOT_K_GDN_WY=1) and commit launch width (SPECPILOT_K_COMMIT_BV); read once at import.
+ _K_GDN_WY = os.environ.get("SPECPILOT_K_GDN_WY", "0") not in ("", "0")
+ _K_COMMIT_BV = int(os.environ.get("SPECPILOT_K_COMMIT_BV", "32"))
++_REUSE_WY_ANCESTORS = os.environ.get("SPECPILOT_C500_REUSE_WY_ANCESTORS") == "1"
+ # SPECPILOT_X4: WY launch (V block width, warps) for wide trees; 0/unset = parent launch (64, 8).
+ _X4_WY_BV = int(os.environ.get("SPECPILOT_X4_WY_BV", "0") or 0)
+ _X4_WY_WARPS = int(os.environ.get("SPECPILOT_X4_WY_WARPS", "0") or 0)
+@@ -132,6 +134,43 @@
+ 
+ 
+ @triton.jit
++def _strict_ancestor_matrix(parent_ptr, row, tt, valid, N: tl.constexpr, MAXD: tl.constexpr):
++    par = tl.load(parent_ptr + row * N + tt, mask=valid, other=-1).to(tl.int32)
++    par = tl.where(tt == 0, -1, par)
++    cur = tl.where(valid, par, -1)
++    anc = tt[:, None] < 0
++    for _ in tl.static_range(MAXD):
++        anc = anc | ((tt[None, :] == cur[:, None]) & (cur[:, None] >= 0))
++        nxt = tl.sum(tl.where(tt[None, :] == cur[:, None], par[None, :], 0), 1)
++        cur = tl.where(cur > 0, nxt, -1)
++    return anc
++
++
++@triton.jit
++def _materialize_wy_ancestors(parent_ptr, ancestor_ptr, N: tl.constexpr, NP: tl.constexpr):
++    row = tl.program_id(0)
++    tt = tl.arange(0, NP)
++    valid = tt < N
++    anc = _strict_ancestor_matrix(parent_ptr, row, tt, valid, N, N - 1)
++    bits = tl.sum(tl.where(anc, 1 << tt[None, :], 0), 1)
++    tl.store(ancestor_ptr + row * N + tt, bits, mask=valid)
++
++
++def reuse_wy_ancestors(batch_size: int, n_nodes: int) -> bool:
++    return _REUSE_WY_ANCESTORS and _K_GDN_WY and batch_size == 1 and n_nodes <= 32 and is_maca()
++
++
++def build_wy_ancestors(parents: torch.Tensor) -> torch.Tensor:
++    """Build each node's strict ancestor bitset once on the verify stream."""
++    bs, n = parents.shape
++    ancestors = parents.new_empty((bs, n), dtype=torch.int32)
++    _materialize_wy_ancestors[(bs,)](
++        parents, ancestors, N=n, NP=max(16, triton.next_power_of_2(n)), num_warps=4,
++    )
++    return ancestors
++
++
++@triton.jit
+ def _gdn_tree_wy_kernel(
+     A_log,
+     a,
+@@ -145,6 +184,7 @@
+     h0_indices,
+     stride_h0,
+     parent_ptr,  # [bs, N] int32 parent node (root entry ignored); parents precede children (topological order)
++    ancestor_ptr,  # [bs, N] int32 strict ancestor bits or unused
+     row_ptr,  # [bs] int32 scratch row
+     kn_out,  # [rows, N, H, K] fp32
+     v_out,  # [rows, N, HV, V] v dtype
+@@ -169,6 +209,7 @@
+     MAXD: tl.constexpr,  # SPECPILOT_X4: max tree depth (<= N - 1); bounds the ancestor walk and the X^16 factor
+     FP32_DOT_PRECISION: tl.constexpr,
+     D2_EARLY: tl.constexpr = False,
++    REUSE_ANCESTORS: tl.constexpr = False,
+ ):
+     if D2_EARLY:  # SPECPILOT_D2: let the gated norm (and through it out_proj's weight pre-staging) launch now
+         gdc_launch_dependents()
+@@ -183,15 +224,11 @@
+     i_h = i_hv // (HV // H)
+     tt = tl.arange(0, NP)
+     valid = tt < N
+-    par = tl.load(parent_ptr + i_n * N + tt, mask=valid, other=-1).to(tl.int32)
+-    par = tl.where(tt == 0, -1, par)
+-    # ancestor matrix by walking parent pointers (<= N-1 hops)
+-    cur = tl.where(valid, par, -1)
+-    anc = tt[:, None] < 0  # all False
+-    for _ in tl.static_range(MAXD):
+-        anc = anc | ((tt[None, :] == cur[:, None]) & (cur[:, None] >= 0))
+-        nxt = tl.sum(tl.where(tt[None, :] == cur[:, None], par[None, :], 0), 1)
+-        cur = tl.where(cur > 0, nxt, -1)
++    if REUSE_ANCESTORS:
++        bits = tl.load(ancestor_ptr + i_n * N + tt, mask=valid, other=0)
++        anc = ((bits[:, None] >> tt[None, :]) & 1) != 0
++    else:
++        anc = _strict_ancestor_matrix(parent_ptr, i_n, tt, valid, N, MAXD)
+     eye = tt[:, None] == tt[None, :]
+     anc_eq = anc | (eye & valid[:, None])
+ 
+@@ -300,6 +337,7 @@
+     g_buf,
+     beta_buf,
+     n_nodes: int,
++    ancestors=None,
+     softplus_beta: float = 1.0,
+     softplus_threshold: float = 20.0,
+     scale=None,
+@@ -324,11 +362,12 @@
+         BVW = min(triton.next_power_of_2(V), bvw)
+         _gdn_tree_wy_kernel[(triton.cdiv(V, BVW), bs, HV)](
+             A_log, a, dt_bias, q, k, v, b, o, ssm_states, cache_indices, ssm_states.stride(0), parents,
++            ancestors if ancestors is not None else parents,
+             scratch_rows, kn_buf, v_buf, g_buf, beta_buf, scale, softplus_beta, softplus_threshold,
+             q.stride(1), k.stride(1), v.stride(1), a.stride(-2), b.stride(-2),
+             N=N, NP=max(16, triton.next_power_of_2(N)), H=H, HV=HV, K=K, V=V, BK=BK, BV=BVW,
+             MAXD=_x4_max_depth(N), FP32_DOT_PRECISION="ieee" if is_maca() else "tf32x3",
+-            num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY,
++            num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY, REUSE_ANCESTORS=ancestors is not None,
+         )
+         return o
+     _gdn_tree_paths_kernel[(NV, bs * N, HV)](
+--- a/python/sglang/srt/layers/attention/mamba/mamba2_metadata.py
++++ b/python/sglang/srt/layers/attention/mamba/mamba2_metadata.py
+@@ -49,6 +49,7 @@
+     retrieve_next_token: Optional[torch.Tensor] = None
+     retrieve_next_sibling: Optional[torch.Tensor] = None
+     retrieve_parent_token: Optional[torch.Tensor] = None
++    specpilot_wy_ancestors: Optional[torch.Tensor] = None
+     # For prefill radix cache
+     track_conv_indices: Optional[torch.Tensor] = None
+     track_ssm_h_src: Optional[torch.Tensor] = None
+--- a/python/sglang/srt/layers/attention/linear/gdn_backend.py
++++ b/python/sglang/srt/layers/attention/linear/gdn_backend.py
+@@ -1004,11 +1004,18 @@
+             if getattr(mamba_cache_params, "specpilot_tree_kn", None) is not None:
+                 # SPECPILOT_TREE_GDN=paths: snapshot-free path-parallel tree verify.
+                 from sglang.srt.speculative.specpilot_tree_gdn import (
++                    build_wy_ancestors,
+                     gdn_tree_paths_verify,
++                    reuse_wy_ancestors,
+                 )
+ 
+                 draft_token_num = forward_batch.spec_info.draft_token_num
+                 bs_v = seq_len // draft_token_num
++                if retrieve_parent_token is not None and reuse_wy_ancestors(bs_v, draft_token_num):
++                    if self.req_to_token_pool.mamba_map[layer.layer_id] == 0:
++                        # Conv just populated the parents for this verify. Capture the
++                        # same build even when warmup reused the metadata object.
++                        forward_metadata.specpilot_wy_ancestors = build_wy_ancestors(retrieve_parent_token)
+                 core_attn_out = gdn_tree_paths_verify(
+                     A_log=layer.A_log,
+                     a=a,
+@@ -1026,6 +1033,7 @@
+                     g_buf=mamba_cache_params.specpilot_tree_g,
+                     beta_buf=mamba_cache_params.specpilot_tree_beta,
+                     n_nodes=draft_token_num,
++                    ancestors=forward_metadata.specpilot_wy_ancestors,
+                 )
+             elif use_replayssm_fold:
+                 core_attn_out = self._replayssm_fold_target_verify(

@@ -1,0 +1,12 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/lib/python3.10/site-packages/torchvision/datapoints/__init__.py:12: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+/opt/conda/lib/python3.10/site-packages/torchvision/transforms/v2/__init__.py:54: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+{"tree": "chain", "bv": 64, "warps": 8, "us": 137.30815887451172, "same_output": true, "same_scratch": true}
+{"tree": "chain", "bv": 32, "warps": 4, "us": 91.21279716491699, "same_output": true, "same_scratch": true}
+{"tree": "random", "bv": 64, "warps": 8, "us": 138.28096389770508, "same_output": true, "same_scratch": true}
+{"tree": "random", "bv": 32, "warps": 4, "us": 88.68864059448242, "same_output": true, "same_scratch": true}
+{"tree": "star", "bv": 64, "warps": 8, "us": 136.878080368042, "same_output": true, "same_scratch": true}
+{"tree": "star", "bv": 32, "warps": 4, "us": 88.23807716369629, "same_output": true, "same_scratch": true}

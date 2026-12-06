@@ -1,0 +1,169 @@
+[
+  {
+    "temperature": "1",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 28.1438052856829,
+    "rounds": 389,
+    "accepted": 1933,
+    "matched_prefix_rounds": {
+      "control": 389,
+      "candidate": 389
+    },
+    "divergences": []
+  },
+  {
+    "temperature": "0.35",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 28.45516111026518,
+    "rounds": 391,
+    "accepted": 1935,
+    "matched_prefix_rounds": {
+      "control": 195,
+      "candidate": 194
+    },
+    "divergences": [
+      {
+        "id": "mmlu/all/test/1",
+        "prefix_output_tokens": 0,
+        "position": 61,
+        "control_token": 12204,
+        "candidate_token": 1534
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "prefix_output_tokens": 0,
+        "position": 118,
+        "control_token": 8,
+        "candidate_token": 28803
+      },
+      {
+        "id": "gsm8k/main/12",
+        "prefix_output_tokens": 128,
+        "position": 71,
+        "control_token": 22,
+        "candidate_token": 16
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 0,
+        "position": 126,
+        "control_token": 17,
+        "candidate_token": 16
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 128,
+        "position": 77,
+        "control_token": 11,
+        "candidate_token": 10610
+      },
+      {
+        "id": "HumanEval/5",
+        "prefix_output_tokens": 0,
+        "position": 104,
+        "control_token": 1132,
+        "candidate_token": 1066
+      },
+      {
+        "id": "HumanEval/5",
+        "prefix_output_tokens": 128,
+        "position": 121,
+        "control_token": 2830,
+        "candidate_token": 11
+      },
+      {
+        "id": "HumanEval/7",
+        "prefix_output_tokens": 0,
+        "position": 43,
+        "control_token": 494,
+        "candidate_token": 18904
+      }
+    ]
+  },
+  {
+    "temperature": "0.8",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 29.09995120484382,
+    "rounds": 403,
+    "accepted": 1941,
+    "matched_prefix_rounds": {
+      "control": 147,
+      "candidate": 147
+    },
+    "divergences": [
+      {
+        "id": "mmlu/all/test/1",
+        "prefix_output_tokens": 0,
+        "position": 12,
+        "control_token": 4563,
+        "candidate_token": 22903
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "prefix_output_tokens": 0,
+        "position": 118,
+        "control_token": 8,
+        "candidate_token": 28803
+      },
+      {
+        "id": "mmlu/all/test/10",
+        "prefix_output_tokens": 0,
+        "position": 91,
+        "control_token": 2166,
+        "candidate_token": 310
+      },
+      {
+        "id": "mmlu/all/test/10",
+        "prefix_output_tokens": 128,
+        "position": 109,
+        "control_token": 264,
+        "candidate_token": 14235
+      },
+      {
+        "id": "gsm8k/main/2",
+        "prefix_output_tokens": 0,
+        "position": 37,
+        "control_token": 29201,
+        "candidate_token": 303
+      },
+      {
+        "id": "gsm8k/main/12",
+        "prefix_output_tokens": 128,
+        "position": 104,
+        "control_token": 6681,
+        "candidate_token": 24660
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 128,
+        "position": 123,
+        "control_token": 369,
+        "candidate_token": 30
+      },
+      {
+        "id": "HumanEval/5",
+        "prefix_output_tokens": 0,
+        "position": 104,
+        "control_token": 1132,
+        "candidate_token": 1066
+      },
+      {
+        "id": "HumanEval/5",
+        "prefix_output_tokens": 128,
+        "position": 107,
+        "control_token": 4222,
+        "candidate_token": 460
+      },
+      {
+        "id": "HumanEval/7",
+        "prefix_output_tokens": 0,
+        "position": 43,
+        "control_token": 494,
+        "candidate_token": 18904
+      }
+    ]
+  }
+]

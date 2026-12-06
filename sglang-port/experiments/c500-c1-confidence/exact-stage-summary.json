@@ -1,0 +1,408 @@
+[
+  {
+    "seq_len": 139,
+    "shared_tokens": 3,
+    "stages_count": 108,
+    "root_logits": [
+      [
+        10.0625,
+        12.8125
+      ],
+      [
+        10.0625,
+        12.8125
+      ]
+    ],
+    "different_stages": []
+  },
+  {
+    "seq_len": 142,
+    "shared_tokens": 7,
+    "stages_count": 108,
+    "root_logits": [
+      [
+        5.65625,
+        -0.67578125
+      ],
+      [
+        5.65625,
+        -0.67578125
+      ]
+    ],
+    "different_stages": [
+      {
+        "layer": 2,
+        "stage": "gdn_wy_output",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        "max_abs_difference": 3.725290298461914e-09
+      },
+      {
+        "layer": 2,
+        "stage": "gdn_gated_norm",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        "max_abs_difference": 3.725290298461914e-09
+      },
+      {
+        "layer": 4,
+        "stage": "gdn_wy_output",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "max_abs_difference": 3.725290298461914e-09
+      },
+      {
+        "layer": 4,
+        "stage": "gdn_gated_norm",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "max_abs_difference": 4.76837158203125e-07
+      },
+      {
+        "layer": 4,
+        "stage": "gdn_output_projection",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0
+        ],
+        "max_abs_difference": 3.814697265625e-06
+      },
+      {
+        "layer": 5,
+        "stage": "gdn_wy_output",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          2
+        ],
+        "max_abs_difference": 9.313225746154785e-10
+      },
+      {
+        "layer": 5,
+        "stage": "gdn_gated_norm",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          2
+        ],
+        "max_abs_difference": 2.384185791015625e-07
+      },
+      {
+        "layer": 9,
+        "stage": "gdn_wy_output",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "max_abs_difference": 2.384185791015625e-07
+      },
+      {
+        "layer": 9,
+        "stage": "gdn_gated_norm",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "max_abs_difference": 1.52587890625e-05
+      },
+      {
+        "layer": 9,
+        "stage": "gdn_output_projection",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          31,
+          0
+        ],
+        "max_abs_difference": 0.000244140625
+      },
+      {
+        "layer": 9,
+        "stage": "layer_hidden",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1392,
+          0
+        ],
+        "max_abs_difference": 0.00048828125
+      },
+      {
+        "layer": 9,
+        "stage": "layer_residual",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0
+        ],
+        "max_abs_difference": 0.00048828125
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_norm_input",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          420,
+          0
+        ],
+        "max_abs_difference": 0.00390625
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_qkvz_projection",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          3853,
+          0
+        ],
+        "max_abs_difference": 0.015625
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_ba_projection",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          10,
+          0
+        ],
+        "max_abs_difference": 0.00390625
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_conv_input",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2447,
+          0
+        ],
+        "max_abs_difference": 0.0078125
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_conv_output",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          773,
+          1250
+        ],
+        "max_abs_difference": 0.001953125
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_wy_output",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1231,
+          888
+        ],
+        "max_abs_difference": 7.62939453125e-06
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_gated_norm",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2118,
+          823
+        ],
+        "max_abs_difference": 0.00390625
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_output_projection",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2029,
+          1139
+        ],
+        "max_abs_difference": 0.0009765625
+      },
+      {
+        "layer": 10,
+        "stage": "layer_hidden",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2194,
+          2330
+        ],
+        "max_abs_difference": 0.001953125
+      },
+      {
+        "layer": 10,
+        "stage": "layer_residual",
+        "different_elements_per_path_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1143,
+          352
+        ],
+        "max_abs_difference": 0.001953125
+      }
+    ]
+  },
+  {
+    "seq_len": 149,
+    "shared_tokens": 1,
+    "stages_count": 108,
+    "root_logits": [
+      [
+        27.5,
+        27.5
+      ],
+      [
+        27.5,
+        27.625
+      ]
+    ],
+    "different_stages": [
+      {
+        "layer": 10,
+        "stage": "gdn_conv_output",
+        "different_elements_per_path_row": [
+          540
+        ],
+        "max_abs_difference": 0.0078125
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_wy_output",
+        "different_elements_per_path_row": [
+          937
+        ],
+        "max_abs_difference": 1.52587890625e-05
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_gated_norm",
+        "different_elements_per_path_row": [
+          882
+        ],
+        "max_abs_difference": 0.0009765625
+      },
+      {
+        "layer": 10,
+        "stage": "gdn_output_projection",
+        "different_elements_per_path_row": [
+          1050
+        ],
+        "max_abs_difference": 0.0009765625
+      },
+      {
+        "layer": 10,
+        "stage": "layer_hidden",
+        "different_elements_per_path_row": [
+          2355
+        ],
+        "max_abs_difference": 0.0009765625
+      },
+      {
+        "layer": 10,
+        "stage": "layer_residual",
+        "different_elements_per_path_row": [
+          286
+        ],
+        "max_abs_difference": 0.00390625
+      }
+    ]
+  }
+]

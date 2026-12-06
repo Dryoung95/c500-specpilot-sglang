@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING, List, Optional
 
 import torch
 import triton
+import triton.language as tl
 
+from sglang.kernels.jit.utils import is_arch_support_pdl
 from sglang.kernels.ops.attention.metadata import get_num_kv_splits_triton
 from sglang.kernels.ops.attention.mla_kv_pack_quantize_fp8 import (
     mla_kv_pack_quantize_fp8,
@@ -62,13 +64,39 @@ _is_hip = is_hip()
 _is_gfx942 = is_gfx942_supported()
 _is_xpu = is_xpu()
 
-if _is_cuda:
-    from sgl_kernel.utils import is_arch_support_pdl
-
 if TYPE_CHECKING:
     from sglang.srt.layers.radix_attention import RadixAttention
     from sglang.srt.model_executor.model_runner import ModelRunner
     from sglang.srt.speculative.spec_info import SpecInput
+
+
+@triton.jit
+def _write_tree_verify_mask(
+    tree, prefix_lens, mask_indptr, output,
+    WIDTH: tl.constexpr, TILE: tl.constexpr,
+):
+    request = tl.program_id(0)
+    row = tl.program_id(1)
+    column = tl.program_id(2) * TILE + tl.arange(0, TILE)
+    prefix = tl.load(prefix_lens + request)
+    stride = prefix + WIDTH
+    ancestor = tl.load(
+        tree + (request * WIDTH + row) * WIDTH + column - prefix,
+        mask=(column >= prefix) & (column < stride),
+        other=0,
+    )
+    start = tl.load(mask_indptr + request)
+    tl.store(output + start + row * stride + column,
+             (column < prefix) | (ancestor != 0), mask=column < stride)
+
+
+def _pack_tree_verify_mask(tree_mask: torch.Tensor, prefix_lens: torch.Tensor) -> torch.Tensor:
+    """Pack rows over the full cached prefix and each node's tree ancestors."""
+    width = tree_mask.shape[-1]
+    return torch.cat([
+        torch.cat((rows.new_ones((width, length)), rows), dim=1).flatten()
+        for length, rows in zip(prefix_lens.tolist(), tree_mask)
+    ])
 
 
 _MLA_DECODE_MIN_BLOCK_KV = 32
@@ -601,16 +629,30 @@ class TritonAttnBackend(AttentionBackend):
         custom_mask = (
             self._verify_mask.buffer if self._verify_mask is not None else None
         )
-        if (
-            spec_info is not None
-            and getattr(spec_info, "custom_mask", None) is not None
-        ):
+        if getattr(spec_info, "tree_mask", None) is not None:
+            tree_mask = spec_info.tree_mask
+            if tree_mask.shape[0] != bs:
+                raise NotImplementedError("Padded Triton tree graph replay is unsupported")
+            if custom_mask is None:
+                raise RuntimeError("Triton tree graph requires a captured verify mask")
+            if not tree_mask.is_contiguous():
+                tree_mask = tree_mask.contiguous()
+            mask_indptr = self.mask_indptr[: bs + 1]
+            torch.cumsum(
+                num_draft_tokens * (seq_lens[:bs] + num_draft_tokens),
+                dim=0, out=mask_indptr[1:],
+            )
+            _write_tree_verify_mask[
+                (bs, num_draft_tokens, triton.cdiv(self.max_context_len + num_draft_tokens, 256))
+            ](tree_mask, seq_lens, mask_indptr, custom_mask, num_draft_tokens, 256)
+        elif getattr(spec_info, "custom_mask", None) is not None:
             custom_mask[: spec_info.custom_mask.shape[0]] = spec_info.custom_mask
         else:
             custom_mask = None
-        seq_mask_len = num_draft_tokens * (seq_lens + num_draft_tokens)
-        mask_indptr = self.mask_indptr[: bs + 1]
-        mask_indptr[1 : bs + 1] = torch.cumsum(seq_mask_len, dim=0)
+        if getattr(spec_info, "tree_mask", None) is None:
+            seq_mask_len = num_draft_tokens * (seq_lens + num_draft_tokens)
+            mask_indptr = self.mask_indptr[: bs + 1]
+            mask_indptr[1 : bs + 1] = torch.cumsum(seq_mask_len, dim=0)
         return (
             qo_indptr,
             kv_indptr,
@@ -938,6 +980,10 @@ class TritonAttnBackend(AttentionBackend):
                 )
 
             custom_mask = spec_info.custom_mask
+            if getattr(spec_info, "tree_mask", None) is not None:
+                custom_mask = _pack_tree_verify_mask(
+                    spec_info.tree_mask[:bs], forward_batch.seq_lens[:bs]
+                )
             seq_mask_len = num_draft_tokens * (
                 forward_batch.seq_lens + num_draft_tokens
             )

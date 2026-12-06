@@ -13,6 +13,9 @@ import os
 
 import triton
 import triton.language as tl
+from sglang.kernels.triton_pdl import gdc_launch_dependents
+from sglang.srt.utils import is_maca
+
 
 # SPECPILOT_K: tree-WY verify (SPECPILOT_K_GDN_WY=1) and commit launch width (SPECPILOT_K_COMMIT_BV); read once at import.
 _K_GDN_WY = os.environ.get("SPECPILOT_K_GDN_WY", "0") not in ("", "0")
@@ -164,10 +167,11 @@ def _gdn_tree_wy_kernel(
     BK: tl.constexpr,
     BV: tl.constexpr,
     MAXD: tl.constexpr,  # SPECPILOT_X4: max tree depth (<= N - 1); bounds the ancestor walk and the X^16 factor
+    FP32_DOT_PRECISION: tl.constexpr,
     D2_EARLY: tl.constexpr = False,
 ):
     if D2_EARLY:  # SPECPILOT_D2: let the gated norm (and through it out_proj's weight pre-staging) launch now
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     # SPECPILOT_K_GDN_WY tree-WY: the gated delta rule of every node along its own root path, for the whole tree at once.
     # With Anc[t,s] = s is an ancestor of t (strict), gam_t = sum of g over t's root path (incl. t), A = Kn h0:
     #   v' = (I + diag(beta) Lr)^-1 beta (v - e^gam A),   Lr[t,s] = Anc[t,s] e^(gam_t - gam_s) (kn_s . kn_t)
@@ -246,18 +250,18 @@ def _gdn_tree_wy_kernel(
     egam = tl.exp(gam)
     rhs = b_beta[:, None] * (b_vr.to(tl.float32) - egam[:, None] * b_A)
     # (I + X)^-1 rhs = (I - X)(I + X^2)(I + X^4)(I + X^8) rhs, applied right to left to the [NP, BV] rhs
-    X2 = tl.dot(X, X, input_precision="tf32x3")
-    X4 = tl.dot(X2, X2, input_precision="tf32x3")
-    X8 = tl.dot(X4, X4, input_precision="tf32x3")
+    X2 = tl.dot(X, X, input_precision=FP32_DOT_PRECISION)
+    X4 = tl.dot(X2, X2, input_precision=FP32_DOT_PRECISION)
+    X8 = tl.dot(X4, X4, input_precision=FP32_DOT_PRECISION)
     r = rhs
     if NP > 16 and MAXD >= 16:  # depth >= 16 possible: one more factor (I + X^16); else X^16 == 0 exactly
-        X16 = tl.dot(X8, X8, input_precision="tf32x3")
-        r = r + tl.dot(X16, r, input_precision="tf32x3")
-    r = r + tl.dot(X8, r, input_precision="tf32x3")
-    r = r + tl.dot(X4, r, input_precision="tf32x3")
-    r = r + tl.dot(X2, r, input_precision="tf32x3")
-    vp = r - tl.dot(X, r, input_precision="tf32x3")
-    b_o = egam[:, None] * b_QH + tl.dot(P, vp, input_precision="tf32x3")
+        X16 = tl.dot(X8, X8, input_precision=FP32_DOT_PRECISION)
+        r = r + tl.dot(X16, r, input_precision=FP32_DOT_PRECISION)
+    r = r + tl.dot(X8, r, input_precision=FP32_DOT_PRECISION)
+    r = r + tl.dot(X4, r, input_precision=FP32_DOT_PRECISION)
+    r = r + tl.dot(X2, r, input_precision=FP32_DOT_PRECISION)
+    vp = r - tl.dot(X, r, input_precision=FP32_DOT_PRECISION)
+    b_o = egam[:, None] * b_QH + tl.dot(P, vp, input_precision=FP32_DOT_PRECISION)
     tl.store(o + (toks[:, None] * HV + i_hv) * V + o_v[None, :], b_o.to(o.dtype.element_ty), mask=mv)
     sbase = row * N + tt
     tl.store(v_out + (sbase[:, None] * HV + i_hv) * V + o_v[None, :], b_vr, mask=mv)
@@ -323,7 +327,8 @@ def gdn_tree_paths_verify(
             scratch_rows, kn_buf, v_buf, g_buf, beta_buf, scale, softplus_beta, softplus_threshold,
             q.stride(1), k.stride(1), v.stride(1), a.stride(-2), b.stride(-2),
             N=N, NP=max(16, triton.next_power_of_2(N)), H=H, HV=HV, K=K, V=V, BK=BK, BV=BVW,
-            MAXD=_x4_max_depth(N), num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY,
+            MAXD=_x4_max_depth(N), FP32_DOT_PRECISION="ieee" if is_maca() else "tf32x3",
+            num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY,
         )
         return o
     _gdn_tree_paths_kernel[(NV, bs * N, HV)](

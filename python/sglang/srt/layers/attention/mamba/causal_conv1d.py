@@ -18,12 +18,12 @@ from sglang.kernels.ops.mamba.causal_conv1d_triton import (
 from sglang.kernels.ops.mamba.causal_conv1d_triton import (
     causal_conv1d_update as _causal_conv1d_update_triton,
 )
-from sglang.srt.utils import is_cuda
+from sglang.srt.utils import is_cuda, is_maca
 
 # The compiled causal conv1d is CUDA-only -- the sgl_kernel wheel never built it
 # for ROCm / MUSA either, so the old import probe always fell through to Triton
 # there. Select that fallback directly instead of via a failed import.
-_HAS_CONV1D_KERNEL = is_cuda()
+_HAS_CONV1D_KERNEL = is_cuda() and not is_maca()
 
 if _HAS_CONV1D_KERNEL:
     from sglang.kernels.ops.mamba import (

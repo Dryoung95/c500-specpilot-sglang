@@ -45,6 +45,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import re
+
 import requests
 
 import grade  # noqa: E402  (research/bench is on sys.path: script directory, or added by the controller)
@@ -71,16 +73,27 @@ class GpuMemSampler:
     def __init__(self, index: int, period: float = 0.05):
         import pynvml
 
-        pynvml.nvmlInit()
-        self._nvml = pynvml
-        self._h = pynvml.nvmlDeviceGetHandleByIndex(index)
+        self.index = index
+        try:
+            pynvml.nvmlInit()
+            self._h = pynvml.nvmlDeviceGetHandleByIndex(index)
+            self._nvml = pynvml
+        except pynvml.NVMLError_LibraryNotFound:
+            self._nvml = None
+            period = max(period, 0.5)
         self.period = period
         self.peak = 0
         self._stop = threading.Event()
         self._t = threading.Thread(target=self._run, daemon=True)
 
     def _used(self):
-        return self._nvml.nvmlDeviceGetMemoryInfo(self._h).used
+        if self._nvml is not None:
+            return self._nvml.nvmlDeviceGetMemoryInfo(self._h).used
+        report = subprocess.check_output(["mx-smi", "-i", str(self.index)], text=True)
+        match = re.search(r"(\d+)/\d+ MiB", report)
+        if match is None:
+            raise RuntimeError(f"GPU memory usage missing from mx-smi for device {self.index}")
+        return int(match.group(1)) * 1024**2
 
     def _run(self):
         while not self._stop.is_set():
@@ -453,7 +466,8 @@ def main():
         "inputs": {r["id"]: r["input_ids"] for r in passes[0]},
         "repeats_rows": [[{k: r[k] for k in ("id", "latency_s", "server_e2e_s", "completion_tokens",
                                              "spec_verify_ct", "finish_reason", "input_sha256", "level", "t_start", "t_end")}
-                          | {"output_sha256": ids_sha256(r["output_ids"] or [])} for r in p] for p in passes],
+                          | {"output_sha256": ids_sha256(r["output_ids"] or []), "output_ids": r["output_ids"]}
+                          for r in p] for p in passes],
     }
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w") as f:

@@ -1,0 +1,116 @@
+[
+  {
+    "run": "screen-1",
+    "rounds": 389,
+    "seconds": 28.1438052856829,
+    "match": 18,
+    "differences": []
+  },
+  {
+    "run": "wy-fp64-0",
+    "rounds": 397,
+    "seconds": 28.744676605099812,
+    "match": 12,
+    "differences": [
+      {
+        "id": "mmlu/all/test/1",
+        "offset": 0,
+        "position": 110,
+        "control": 4222,
+        "candidate": 17498
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "offset": 0,
+        "position": 57,
+        "control": 6558,
+        "candidate": 8439
+      },
+      {
+        "id": "gsm8k/main/2",
+        "offset": 0,
+        "position": 37,
+        "control": 29201,
+        "candidate": 303
+      },
+      {
+        "id": "gsm8k/main/12",
+        "offset": 128,
+        "position": 126,
+        "control": 381,
+        "candidate": 2977
+      },
+      {
+        "id": "HumanEval/2",
+        "offset": 128,
+        "position": 77,
+        "control": 11,
+        "candidate": 10610
+      },
+      {
+        "id": "HumanEval/7",
+        "offset": 0,
+        "position": 43,
+        "control": 494,
+        "candidate": 18904
+      }
+    ]
+  },
+  {
+    "run": "wy-fp64-0.8",
+    "rounds": 397,
+    "seconds": 28.849637397332117,
+    "match": 11,
+    "differences": [
+      {
+        "id": "mmlu/all/test/1",
+        "offset": 0,
+        "position": 61,
+        "control": 12204,
+        "candidate": 1534
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "offset": 0,
+        "position": 118,
+        "control": 8,
+        "candidate": 28803
+      },
+      {
+        "id": "gsm8k/main/2",
+        "offset": 0,
+        "position": 37,
+        "control": 29201,
+        "candidate": 303
+      },
+      {
+        "id": "gsm8k/main/12",
+        "offset": 128,
+        "position": 126,
+        "control": 381,
+        "candidate": 2977
+      },
+      {
+        "id": "HumanEval/2",
+        "offset": 128,
+        "position": 77,
+        "control": 11,
+        "candidate": 10610
+      },
+      {
+        "id": "HumanEval/5",
+        "offset": 128,
+        "position": 121,
+        "control": 2830,
+        "candidate": 11
+      },
+      {
+        "id": "HumanEval/7",
+        "offset": 0,
+        "position": 43,
+        "control": 494,
+        "candidate": 18904
+      }
+    ]
+  }
+]

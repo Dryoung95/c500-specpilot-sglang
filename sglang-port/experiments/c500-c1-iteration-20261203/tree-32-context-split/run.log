@@ -1,0 +1,66 @@
+ready (/data/specpilot-data/c500-c1-iteration-20261203/tree-32-context-split/server.log)
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+mmlu/all/test/0 306 True 3.64
+mmlu/all/test/1 551 True 6.01
+mmlu/all/test/2 589 True 5.93
+mmlu/all/test/3 519 True 7.27
+mmlu/all/test/4 418 True 4.56
+mmlu/all/test/5 549 True 6.98
+mmlu/all/test/6 375 True 4.92
+mmlu/all/test/7 457 False 6.61
+mmlu/all/test/8 813 True 11.15
+mmlu/all/test/9 209 True 2.72
+mmlu/all/test/10 864 True 13.47
+mmlu/all/test/11 303 True 3.51
+mmlu/all/test/12 368 True 4.89
+mmlu/all/test/13 436 True 5.55
+mmlu/all/test/14 758 True 10.94
+mmlu/all/test/15 360 True 4.76
+mmlu/all/test/16 79 True 1.1
+mmlu/all/test/17 177 True 1.94
+mmlu/all/test/18 161 True 2.45
+mmlu/all/test/19 378 True 5.36
+gsm8k/main/0 89 True 1.4
+gsm8k/main/1 61 True 1.01
+gsm8k/main/2 1045 True 12.84
+gsm8k/main/3 63 True 1.11
+gsm8k/main/4 264 True 3.07
+gsm8k/main/5 331 True 3.51
+gsm8k/main/6 137 True 1.47
+gsm8k/main/7 409 True 3.93
+gsm8k/main/8 606 True 6.91
+gsm8k/main/9 205 True 2.1
+gsm8k/main/10 273 True 2.93
+gsm8k/main/11 190 True 1.71
+gsm8k/main/12 1312 False 21.15
+gsm8k/main/13 388 True 3.62
+gsm8k/main/14 120 False 1.62
+gsm8k/main/15 283 True 3.44
+gsm8k/main/16 2048 False 33.84
+gsm8k/main/17 169 True 2.2
+gsm8k/main/18 70 True 1.16
+gsm8k/main/19 289 True 3.33
+HumanEval/0 452 None 5.44
+HumanEval/1 771 None 10.34
+HumanEval/2 2048 None 33.74
+HumanEval/3 246 None 2.51
+HumanEval/4 305 None 3.02
+HumanEval/5 420 None 4.82
+HumanEval/6 473 None 5.89
+HumanEval/7 255 None 2.37
+HumanEval/8 328 None 3.24
+HumanEval/9 348 None 3.86
+10 / 10
+[]
+{"input": 512, "round": 1, "tok_s": 71.11578081548724, "ttft_p50_s": 0.3439356259768829, "tpot_p50_ms": 13.499298843317757}
+{"input": 512, "round": 2, "tok_s": 71.09190941856991, "ttft_p50_s": 0.34486860560718924, "tpot_p50_ms": 13.502009166861136}
+{"input": 512, "round": 3, "tok_s": 71.09843768636449, "ttft_p50_s": 0.34561211557593197, "tpot_p50_ms": 13.495724362905557}
+{"input": 4096, "round": 1, "tok_s": 34.16982966827511, "ttft_p50_s": 3.7310974075226113, "tpot_p50_ms": 13.050017919500961}
+{"input": 4096, "round": 2, "tok_s": 34.171777684838744, "ttft_p50_s": 3.73283321748022, "tpot_p50_ms": 13.045457709927623}
+{"input": 4096, "round": 3, "tok_s": 34.15621240425493, "ttft_p50_s": 3.7321973454672843, "tpot_p50_ms": 13.057957917871867}
+{"matches_expected_graph": true, "input": 4096, "index": 0, "elapsed_s": 10.044404946966097, "ttft_s": 3.626528174849227, "tpot_ms": 25.167637094672695, "verification_rounds": 56, "accepted_draft_tokens": 199}
+{"matches_expected_graph": true, "input": 512, "index": 0, "elapsed_s": 5.4102068149950355, "ttft_s": 0.3724514739587903, "tpot_ms": 19.755550780717066, "verification_rounds": 60, "accepted_draft_tokens": 199}
+{"matches_expected_graph": true, "input": 4096, "index": 1, "elapsed_s": 5.659256731858477, "ttft_s": 3.7018311850260943, "tpot_ms": 7.675841018813205, "verification_rounds": 17, "accepted_draft_tokens": 263}
+{"matches_expected_graph": true, "input": 512, "index": 1, "elapsed_s": 1.4699281859211624, "ttft_s": 0.37574537890031934, "tpot_ms": 4.290590819665322, "verification_rounds": 13, "accepted_draft_tokens": 263}
+stopped pgid 1817826

@@ -1,0 +1,20 @@
+ready (/data/specpilot-data/c500-c1-goal/screen-broad/server.log)
+mmlu/all/test/1 0 18 1.298
+mmlu/all/test/1 128 15 1.193
+mmlu/all/test/8 0 24 1.649
+mmlu/all/test/8 128 24 1.736
+mmlu/all/test/10 0 22 1.555
+mmlu/all/test/10 128 31 2.249
+gsm8k/main/2 0 20 1.4
+gsm8k/main/2 128 20 1.473
+gsm8k/main/12 0 18 1.281
+gsm8k/main/12 128 30 2.165
+gsm8k/main/16 0 15 1.085
+gsm8k/main/16 128 19 1.407
+HumanEval/2 0 24 1.683
+HumanEval/2 128 29 2.128
+HumanEval/5 0 25 1.757
+HumanEval/5 128 21 1.61
+HumanEval/7 0 28 1.945
+HumanEval/7 128 10 0.873
+stopped pgid 1968816

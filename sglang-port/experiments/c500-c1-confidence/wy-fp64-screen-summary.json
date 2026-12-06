@@ -1,0 +1,45 @@
+[
+  {
+    "run": "wy-fp64-0",
+    "rounds": 397,
+    "seconds": 28.744676605099812,
+    "match": 18,
+    "differences": []
+  },
+  {
+    "run": "wy-fp64-0.8",
+    "rounds": 397,
+    "seconds": 28.849637397332117,
+    "match": 14,
+    "differences": [
+      {
+        "id": "mmlu/all/test/1",
+        "offset": 0,
+        "position": 61,
+        "control": 12204,
+        "candidate": 1534
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "offset": 0,
+        "position": 57,
+        "control": 8439,
+        "candidate": 6558
+      },
+      {
+        "id": "HumanEval/2",
+        "offset": 128,
+        "position": 125,
+        "control": 30,
+        "candidate": 369
+      },
+      {
+        "id": "HumanEval/5",
+        "offset": 128,
+        "position": 121,
+        "control": 2830,
+        "candidate": 11
+      }
+    ]
+  }
+]

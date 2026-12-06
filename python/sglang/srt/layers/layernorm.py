@@ -41,12 +41,14 @@ from sglang.srt.utils import (
     is_flashinfer_available,
     is_gfx1250_supported,
     is_hip,
+    is_maca,
     is_musa,
     is_npu,
     is_xpu,
 )
 
 _is_cuda = is_cuda()
+_is_maca = is_maca()
 _is_flashinfer_available = is_flashinfer_available()
 _is_hip = is_hip()
 _is_musa = is_musa()
@@ -99,6 +101,7 @@ if _is_cuda or _is_xpu or _is_musa:
         _flashinfer_layernorm_available = False
         _flashinfer_rmsnorm_quant_available = False
 
+if (_is_cuda or _is_xpu or _is_musa) and not _is_maca:
     from sgl_kernel import (
         fused_add_rmsnorm,
         gemma_fused_add_rmsnorm,
@@ -484,7 +487,7 @@ class RMSNorm(BaseFusedOp):
                 except ImportError:
                     self._fused_pad_kernel = None
             self._forward_method = self.forward_aiter
-        if force_native:
+        if force_native or _is_maca:
             self._forward_method = self.forward_native
 
     def forward_cuda(
@@ -1136,6 +1139,8 @@ class GemmaRMSNorm(BaseFusedOp):
         residual: Optional[torch.Tensor] = None,
         post_residual_addition: Optional[torch.Tensor] = None,
     ) -> Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
+        if _is_maca:
+            return self.forward_native(x, residual, post_residual_addition)
         return self._forward_impl(x, residual, post_residual_addition)
 
     def forward_hip(
@@ -1307,6 +1312,8 @@ class Gemma3RMSNorm(BaseFusedOp):
         return self.forward_native(x)
 
     def forward_cuda(self, x, residual: Optional[torch.Tensor] = None):
+        if _is_maca:
+            return self.forward_native(x, residual)
         if residual is not None:
             # The decoder residual is token-major and contiguous. The fused
             # kernel updates both tensors in place: x becomes the normalized
@@ -1397,6 +1404,8 @@ class Gemma4RMSNorm(BaseFusedOp):
         return self.forward_native(x)
 
     def forward_cuda(self, x: torch.Tensor) -> torch.Tensor:
+        if _is_maca:
+            return self.forward_native(x)
         if x.numel() == 0:
             return x
         needs_reshape = x.dim() != 2

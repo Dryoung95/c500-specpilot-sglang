@@ -28,6 +28,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.ops.attention.score_mod import unpack_aux_tensors
 from sglang.srt.environ import envs
 from sglang.srt.utils import (
@@ -35,6 +37,7 @@ from sglang.srt.utils import (
     is_gfx95_supported,
     is_gfx1250_supported,
     is_hip,
+    is_maca,
 )
 
 _is_hip = is_hip()
@@ -762,7 +765,7 @@ def _fwd_grouped_kernel_stage1(
         )
 
     if USE_PDL:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
 
 
 def _decode_grouped_att_m_fwd(
@@ -823,6 +826,9 @@ def _decode_grouped_att_m_fwd(
         # https://github.com/triton-lang/triton/blob/main/third_party/amd/backend/compiler.py
         extra_kargs = {"waves_per_eu": 1, "matrix_instr_nonkdim": 16, "kpack": 2}
         num_stages = 1
+
+    if is_maca():
+        BLOCK, num_stages = 16, 1
 
     if tune_mla:
         # num_warps reorders the fp32 accumulation, so whoever declined the batch-wide
@@ -928,7 +934,7 @@ def _fwd_kernel_stage2(
     cur_head = tl.program_id(1)
 
     if USE_PDL:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
 
     cur_batch_seq_len = tl.load(kv_indptr + cur_batch + 1) - tl.load(
         kv_indptr + cur_batch

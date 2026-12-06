@@ -1,0 +1,218 @@
+[
+  {
+    "input": 4096,
+    "index": -32,
+    "tokens": 256,
+    "ttft_s": 18.277442544000223,
+    "tpot_ms": 149.9870532000547,
+    "elapsed_s": 56.52588170301169
+  },
+  {
+    "input": 4096,
+    "index": -31,
+    "tokens": 256,
+    "ttft_s": 3.811906032031402,
+    "tpot_ms": 206.70262795745157,
+    "elapsed_s": 56.52238042000681
+  },
+  {
+    "input": 4096,
+    "index": -30,
+    "tokens": 256,
+    "ttft_s": 11.014167094836012,
+    "tpot_ms": 178.4421615768224,
+    "elapsed_s": 56.51794138690457
+  },
+  {
+    "input": 4096,
+    "index": -29,
+    "tokens": 256,
+    "ttft_s": 25.517986400052905,
+    "tpot_ms": 121.5446913687914,
+    "elapsed_s": 56.51350714615546
+  },
+  {
+    "input": 4096,
+    "index": -28,
+    "tokens": 256,
+    "ttft_s": 18.261529815150425,
+    "tpot_ms": 149.98725770570923,
+    "elapsed_s": 56.51007434213534
+  },
+  {
+    "input": 4096,
+    "index": -27,
+    "tokens": 256,
+    "ttft_s": 32.76110596698709,
+    "tpot_ms": 93.1092199842062,
+    "elapsed_s": 56.50531906308606
+  },
+  {
+    "input": 4096,
+    "index": -26,
+    "tokens": 256,
+    "ttft_s": 10.996518857078627,
+    "tpot_ms": 178.4444988349124,
+    "elapsed_s": 56.50116838305257
+  },
+  {
+    "input": 4096,
+    "index": -25,
+    "tokens": 256,
+    "ttft_s": 25.496286428999156,
+    "tpot_ms": 121.5473419685355,
+    "elapsed_s": 56.49255672306754
+  },
+  {
+    "input": 4096,
+    "index": -24,
+    "tokens": 256,
+    "ttft_s": 32.739642165834084,
+    "tpot_ms": 93.1096222434266,
+    "elapsed_s": 56.48408340988681
+  },
+  {
+    "input": 4096,
+    "index": -23,
+    "tokens": 256,
+    "ttft_s": 39.85874442313798,
+    "tpot_ms": 65.16781519623656,
+    "elapsed_s": 56.47769988421351
+  },
+  {
+    "input": 4096,
+    "index": -22,
+    "tokens": 256,
+    "ttft_s": 39.851960103958845,
+    "tpot_ms": 65.16711697274563,
+    "elapsed_s": 56.47044923203066
+  },
+  {
+    "input": 4096,
+    "index": -21,
+    "tokens": 256,
+    "ttft_s": 63.91042141197249,
+    "tpot_ms": 192.6284143956853,
+    "elapsed_s": 113.03189302701503
+  },
+  {
+    "input": 4096,
+    "index": -20,
+    "tokens": 256,
+    "ttft_s": 63.9046017290093,
+    "tpot_ms": 192.6260255249765,
+    "elapsed_s": 113.02498459001072
+  },
+  {
+    "input": 4096,
+    "index": -19,
+    "tokens": 256,
+    "ttft_s": 71.14949899306521,
+    "tpot_ms": 164.1950076592027,
+    "elapsed_s": 113.02012900612317
+  },
+  {
+    "input": 4096,
+    "index": -18,
+    "tokens": 256,
+    "ttft_s": 71.1438810590189,
+    "tpot_ms": 164.19577791045108,
+    "elapsed_s": 113.01482566515915
+  },
+  {
+    "input": 4096,
+    "index": -17,
+    "tokens": 256,
+    "ttft_s": 78.39374211104587,
+    "tpot_ms": 135.74625396480164,
+    "elapsed_s": 113.01018573110923
+  },
+  {
+    "input": 4096,
+    "index": -16,
+    "tokens": 256,
+    "ttft_s": 78.38820598414168,
+    "tpot_ms": 135.74171148185783,
+    "elapsed_s": 113.00400258414447
+  },
+  {
+    "input": 4096,
+    "index": -15,
+    "tokens": 256,
+    "ttft_s": 92.89168810006231,
+    "tpot_ms": 78.84345362328139,
+    "elapsed_s": 112.99927369388752
+  },
+  {
+    "input": 4096,
+    "index": -14,
+    "tokens": 256,
+    "ttft_s": 85.6353149828501,
+    "tpot_ms": 107.28366920797556,
+    "elapsed_s": 112.99377658683807
+  },
+  {
+    "input": 4096,
+    "index": -13,
+    "tokens": 256,
+    "ttft_s": 92.88150904607028,
+    "tpot_ms": 78.84467332532593,
+    "elapsed_s": 112.9886681640055
+  },
+  {
+    "input": 4096,
+    "index": -12,
+    "tokens": 256,
+    "ttft_s": 85.62465236778371,
+    "tpot_ms": 107.28498593739727,
+    "elapsed_s": 112.98388973693363
+  },
+  {
+    "input": 4096,
+    "index": -11,
+    "tokens": 256,
+    "ttft_s": 96.36442940798588,
+    "tpot_ms": 65.14290447492957,
+    "elapsed_s": 112.97741217305884
+  },
+  {
+    "index": -10,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -9,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -8,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -7,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -6,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -5,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -4,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -3,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -2,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  },
+  {
+    "index": -1,
+    "error": "ConnectionError(ReadTimeoutError(\"HTTPConnectionPool(host='127.0.0.1', port=30103): Read timed out.\"))"
+  }
+]

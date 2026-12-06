@@ -21,13 +21,8 @@ from sglang.srt.layers.quantization.compressed_tensors.schemes import (
     CompressedTensorsLinearScheme,
 )
 from sglang.srt.layers.quantization.utils import requantize_with_max_scale
-from sglang.srt.utils import is_cuda
 
 __all__ = ["CompressedTensorsW8A8Int8", "NPUCompressedTensorsW8A8Int8"]
-
-_is_cuda = is_cuda()
-if _is_cuda:
-    from sgl_kernel import int8_scaled_mm
 
 
 class CompressedTensorsW8A8Int8(CompressedTensorsLinearScheme):
@@ -170,6 +165,8 @@ class CompressedTensorsW8A8Int8(CompressedTensorsLinearScheme):
     def apply_weights(
         self, layer: torch.nn.Module, x: torch.Tensor, bias: Optional[torch.Tensor]
     ) -> torch.Tensor:
+        from sgl_kernel import int8_scaled_mm
+
         # TODO: add cutlass_scaled_mm_azp support
         x_q, x_scale = per_token_quant_int8(x)
 

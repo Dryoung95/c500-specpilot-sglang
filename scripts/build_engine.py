@@ -70,6 +70,9 @@ def main() -> None:
     if cfg["dspark"]:
         overlay(REPO / "overlays" / "dspark_stock", out)
     if which == "final":
+        shared_overlay = cfg["final"].get("overlay")
+        if shared_overlay:
+            overlay(REPO / "settings" / shared_overlay / "files", out)
         overlay(REPO / "settings" / setting / "files", out)
     sha = tree_sha(out)
     (out / "TREE_SHA").write_text(sha + "\n")

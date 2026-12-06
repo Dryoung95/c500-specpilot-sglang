@@ -26,6 +26,8 @@ import os
 import torch
 import triton
 import triton.language as tl
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 
 _D8_GDN = os.environ.get("SPECPILOT_D8_GDN", "0") not in ("", "0")
 _D8_CONV_BN = int(os.environ.get("SPECPILOT_D8_CONV_BN", "64") or 64)
@@ -102,7 +104,7 @@ def _d8_tree_conv_kernel(
     # _tree_conv_tm_kernel (specpilot_db_conv) with the conv ancestors from the tree meta (same values, same
     # accumulation order and dtypes: bitwise equal) and an early PDL trigger so the prep kernel launches meanwhile.
     if PDL:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     b = tl.program_id(0).to(tl.int64)
     fb = tl.program_id(1)
     slot = tl.load(cs_idx_ptr + b).to(tl.int64)
@@ -162,7 +164,7 @@ def _d8_prep_kernel(
     PDL_IN: tl.constexpr, PDL_OUT: tl.constexpr,
 ):
     if PDL_OUT:
-        tl.extra.cuda.gdc_launch_dependents()  # the state kernel may start loading h0 now
+        gdc_launch_dependents()  # the state kernel may start loading h0 now
     i_n, i_hv = tl.program_id(0), tl.program_id(1)
     G: tl.constexpr = HV // H
     i_h = i_hv // G
@@ -187,7 +189,7 @@ def _d8_prep_kernel(
     o_k = tl.arange(0, K)
     o_vv = tl.arange(0, V)
     if PDL_IN:
-        tl.extra.cuda.gdc_wait()  # conv output ready
+        gdc_wait()  # conv output ready
     cb = c_ptr + toks[:, None] * sct
     qb = tl.load(cb + i_h * K + o_k[None, :], mask=mv, other=0.0)
     kb = tl.load(cb + H * K + i_h * K + o_k[None, :], mask=mv, other=0.0)
@@ -252,7 +254,7 @@ def _d8_state_kernel(
     PDL_IN: tl.constexpr, TRIGGER: tl.constexpr = False,
 ):
     if TRIGGER:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     # one program per (request, value head), full V row: state tile + gate loaded before the dependency wait
     # (overlapping the prep kernel), then o = e^gam (Qn h0) + Pf beta (v - e^gam Kn h0) and the gated RMSNorm.
     i_n, i_hv = tl.program_id(0), tl.program_id(1)
@@ -273,7 +275,7 @@ def _d8_state_kernel(
     h_mid = r1.to(tl.bfloat16)
     h_lo = (r1 - h_mid.to(tl.float32)).to(tl.bfloat16)
     if PDL_IN:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
     if slot < 0:
         return
     row = tl.load(row_ptr + i_n).to(tl.int64)

@@ -1,0 +1,10 @@
+huggingface-hub==1.33.0
+hf-xet==1.8.0
+jiter==0.18.0
+mistral-common==1.12.0
+openai==2.6.1
+openai-harmony==0.0.4
+regex==2026.9.29
+safetensors==0.8.0
+tokenizers==0.22.2
+transformers==5.12.1

@@ -2584,6 +2584,12 @@ class DFlashWorkerV2(BaseSpecWorker):
         assert self._draft_seq_lens_cpu_buf is not None
 
         block_ids = self._draft_block_ids_buf[:bs]
+        c500_trace = os.getenv("SPECPILOT_C500_VERIFY_TRACE") == "1"
+        if c500_trace:
+            import time
+
+            torch.cuda.synchronize()
+            trace_start = time.perf_counter()
         prefix_lens = batch.seq_lens
         draft_bonus = draft_input.bonus_tokens  # SPECPILOT_D8R_TLV: the exact step drafts below the chain
         draft_prefix = prefix_lens
@@ -2910,6 +2916,9 @@ class DFlashWorkerV2(BaseSpecWorker):
             batch.seq_lens_cpu = draft_input.nxt_kv_lens_cpu
             batch.seq_lens_sum = int(draft_input.nxt_kv_lens_sum)
 
+        if c500_trace:
+            torch.cuda.synchronize()
+            trace_verify = time.perf_counter()
         verify_forward_batch, _ = verify_input.prepare_for_verify(
             batch, self.target_worker
         )
@@ -3001,6 +3010,9 @@ class DFlashWorkerV2(BaseSpecWorker):
         if grammar_mask is not None:
             grammar_mask.apply(logits_output.next_token_logits)
 
+        if c500_trace:
+            torch.cuda.synchronize()
+            trace_accept = time.perf_counter()
         candidates = draft_tokens
         tree_acc = None
         if tree_step is not None:  # SPECPILOT_TREE: greedy longest-path tree accept
@@ -3088,6 +3100,9 @@ class DFlashWorkerV2(BaseSpecWorker):
                 chain_stride=block_size,
             )
 
+        if c500_trace:
+            torch.cuda.synchronize()
+            trace_commit = time.perf_counter()
         if self._need_mamba_verify_commit and not self._d8r_in_q:  # SPECPILOT_D8R_TLV: the Q-step commits nothing
             assert seq_lens_pre_verify is not None
             if new_seq_lens is None:
@@ -3102,6 +3117,19 @@ class DFlashWorkerV2(BaseSpecWorker):
 
         if new_seq_lens is None:
             new_seq_lens = prefix_lens + commit_lens.to(prefix_lens.dtype)
+        if c500_trace:
+            torch.cuda.synchronize()
+            trace_end = time.perf_counter()
+            if tree_acc is not None:
+                logits = logits_output.next_token_logits.float()
+                top = logits.topk(5, dim=-1)
+                logger.info(
+                    "C500_VERIFY prefix=%s draft_ms=%.3f verify_ms=%.3f accept_ms=%.3f commit_ms=%.3f path=%s tokens=%s top_ids=%s top_logits=%s",
+                    prefix_lens.tolist(), 1000 * (trace_verify - trace_start),
+                    1000 * (trace_accept - trace_verify), 1000 * (trace_commit - trace_accept),
+                    1000 * (trace_end - trace_commit), tree_acc["path"].tolist(),
+                    candidates.tolist(), top.indices.tolist(), top.values.tolist(),
+                )
         if on_publish is not None and not self._d8r_in_q:
             on_publish(new_seq_lens)
 

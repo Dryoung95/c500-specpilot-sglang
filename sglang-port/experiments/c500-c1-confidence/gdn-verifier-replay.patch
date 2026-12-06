@@ -1,0 +1,268 @@
+--- a/python/sglang/srt/speculative/specpilot_tree_gdn.py
++++ b/python/sglang/srt/speculative/specpilot_tree_gdn.py
+@@ -22,6 +22,9 @@
+ _K_GDN_WY = os.environ.get("SPECPILOT_K_GDN_WY", "0") not in ("", "0")
+ _K_COMMIT_BV = int(os.environ.get("SPECPILOT_K_COMMIT_BV", "32"))
+ _REUSE_WY_ANCESTORS = os.environ.get("SPECPILOT_C500_REUSE_WY_ANCESTORS") == "1"
++_REUSE_PATHS = os.environ.get("SPECPILOT_C500_REUSE_GDN_PATHS") == "1"
++_ORDER_WY_GATES = int(os.getenv("SPECPILOT_C500_WY_ORDERED_GATES", "0"))
++_WY_ORDERED_SOLVE = os.environ.get("SPECPILOT_C500_WY_ORDERED_SOLVE") == "1"
+ # SPECPILOT_X4: WY launch (V block width, warps) for wide trees; 0/unset = parent launch (64, 8).
+ _X4_WY_BV = int(os.environ.get("SPECPILOT_X4_WY_BV", "0") or 0)
+ _X4_WY_WARPS = int(os.environ.get("SPECPILOT_X4_WY_WARPS", "0") or 0)
+@@ -30,6 +33,37 @@
+ 
+ 
+ @triton.jit
++def _gdn_tree_path_table(parents, paths, N: tl.constexpr, NP: tl.constexpr):
++    b = tl.program_id(0)
++    leaf = tl.program_id(1)
++    nodes = tl.arange(0, NP)
++    p = tl.load(parents + b * N + nodes, mask=nodes < N, other=-1)
++    is_leaf = tl.sum(((nodes > 0) & (nodes < N) & (p == leaf)).to(tl.int32), 0) == 0
++    table = paths + (b * N + leaf) * (N + 1)
++    count = 0
++    if is_leaf:
++        node = leaf
++        while node >= 0:
++            tl.store(table + 1 + count, node)
++            parent = tl.load(parents + b * N + node)
++            node = tl.where(node > 0, parent, -1)
++            count += 1
++    tl.store(table, count)
++
++
++def build_gdn_paths(parents: torch.Tensor) -> torch.Tensor:
++    """Store each leaf's path in reverse order, preceded by its length."""
++    bs, n = parents.shape
++    paths = parents.new_empty((bs, n, n + 1), dtype=torch.int32)
++    _gdn_tree_path_table[(bs, n)](parents, paths, N=n, NP=triton.next_power_of_2(n), num_warps=1)
++    return paths
++
++
++def reuse_gdn_paths(batch_size: int, n_nodes: int) -> bool:
++    return _REUSE_PATHS and not _K_GDN_WY and batch_size == 1 and n_nodes <= 32 and is_maca()
++
++
++@triton.jit
+ def _gdn_tree_paths_kernel(
+     A_log,
+     a,
+@@ -43,6 +77,7 @@
+     h0_indices,
+     stride_h0,
+     parent_ptr,  # [bs, N] int32 parent node (root entry ignored)
++    path_table_ptr,
+     row_ptr,  # [bs] int32 scratch row
+     kn_out,  # [rows, N, H, K] fp32
+     v_out,  # [rows, N, HV, V] v dtype
+@@ -64,25 +99,31 @@
+     V: tl.constexpr,
+     BK: tl.constexpr,
+     BV: tl.constexpr,
++    USE_PATH_TABLE: tl.constexpr,
+ ):
+     i_v, i_nl, i_hv = tl.program_id(0), tl.program_id(1), tl.program_id(2)
+     i_n = i_nl // N
+     leaf = i_nl % N
+     i_h = i_hv // (HV // H)
+-    pidx = tl.arange(0, NP)
+-    par = tl.load(parent_ptr + i_n * N + pidx, mask=pidx < N, other=-2).to(tl.int32)
+-    par = tl.where(pidx == 0, -1, par)
+-    n_kids = tl.sum(tl.where((par == leaf) & (pidx < N), 1, 0), 0)
+-    if n_kids > 0:
+-        return
+-    # ancestors of the leaf, leaf first
+-    path_rev = tl.full([NP], -1, dtype=tl.int32)
+-    cur = leaf + 0 * i_n
+-    for s in tl.static_range(N):
+-        path_rev = tl.where((pidx == s) & (cur >= 0), cur, path_rev)
+-        nxt = tl.sum(tl.where(pidx == cur, par, 0), 0)
+-        cur = tl.where(cur > 0, nxt, -1)
+-    plen = tl.sum(tl.where(path_rev >= 0, 1, 0), 0)
++    if USE_PATH_TABLE:
++        path = path_table_ptr + i_nl * (N + 1)
++        plen = tl.load(path)
++        if plen == 0:
++            return
++    else:
++        pidx = tl.arange(0, NP)
++        par = tl.load(parent_ptr + i_n * N + pidx, mask=pidx < N, other=-2).to(tl.int32)
++        par = tl.where(pidx == 0, -1, par)
++        n_kids = tl.sum(tl.where((par == leaf) & (pidx < N), 1, 0), 0)
++        if n_kids > 0:
++            return
++        path_rev = tl.full([NP], -1, dtype=tl.int32)
++        cur = leaf + 0 * i_n
++        for s in tl.static_range(N):
++            path_rev = tl.where((pidx == s) & (cur >= 0), cur, path_rev)
++            nxt = tl.sum(tl.where(pidx == cur, par, 0), 0)
++            cur = tl.where(cur > 0, nxt, -1)
++        plen = tl.sum(tl.where(path_rev >= 0, 1, 0), 0)
+ 
+     o_k = tl.arange(0, BK)
+     o_v = i_v * BV + tl.arange(0, BV)
+@@ -99,7 +140,10 @@
+     b_dt_bias = tl.load(dt_bias + i_hv).to(tl.float32)
+     bos = i_n * N
+     for t in range(0, plen):
+-        node = tl.sum(tl.where(pidx == plen - 1 - t, path_rev, 0), 0).to(tl.int64)
++        if USE_PATH_TABLE:
++            node = tl.load(path + plen - t).to(tl.int64)
++        else:
++            node = tl.sum(tl.where(pidx == plen - 1 - t, path_rev, 0), 0).to(tl.int64)
+         tok = bos + node
+         b_q = tl.load(q + tok * stride_q + i_h * K + o_k, mask=mask_k, other=0).to(tl.float32)
+         b_k = tl.load(k + tok * stride_k + i_h * K + o_k, mask=mask_k, other=0).to(tl.float32)
+@@ -210,6 +254,8 @@
+     FP32_DOT_PRECISION: tl.constexpr,
+     D2_EARLY: tl.constexpr = False,
+     REUSE_ANCESTORS: tl.constexpr = False,
++    ORDER_GATES: tl.constexpr = 0,
++    ORDER_SOLVE: tl.constexpr = False,
+ ):
+     if D2_EARLY:  # SPECPILOT_D2: let the gated norm (and through it out_proj's weight pre-staging) launch now
+         gdc_launch_dependents()
+@@ -268,7 +314,19 @@
+     kf = kb.to(tl.float32)
+     rq = 1.0 / tl.sqrt(tl.sum(qf * qf, 1) + 1e-6)
+     rk = 1.0 / tl.sqrt(tl.sum(kf * kf, 1) + 1e-6)
+-    gam = tl.sum(tl.where(anc_eq, b_g[None, :], 0.0), 1)
++    if ORDER_GATES == 1:
++        cur = tl.where(valid, tt, -1)
++        gam = tl.zeros([NP], dtype=tl.float32)
++        while tl.sum((cur >= 0).to(tl.int32), 0) > 0:
++            index = tl.maximum(cur, 0)
++            value = tl.sum(tl.where(tt[None, :] == index[:, None], b_g[None, :], 0.0), 1)
++            gam += tl.where(cur >= 0, value, 0.0)
++            parent = tl.load(parent_ptr + i_n * N + index)
++            cur = tl.where(cur > 0, parent, -1)
++    elif ORDER_GATES == 2:
++        gam = tl.sum(tl.where(anc_eq, b_g[None, :].to(tl.float64), 0.0), 1).to(tl.float32)
++    else:
++        gam = tl.sum(tl.where(anc_eq, b_g[None, :], 0.0), 1)
+     # fp32 state as hi + mid + lo bf16 terms (24 mantissa bits): bf16 x bf16 products are exact in fp32
+     h_hi = b_h.to(tl.bfloat16)
+     r1 = b_h - h_hi.to(tl.float32)
+@@ -286,19 +344,31 @@
+     P = tl.where(anc_eq, tl.exp(tl.where(anc_eq, dgam, 0.0)) * b_QK, 0.0)
+     egam = tl.exp(gam)
+     rhs = b_beta[:, None] * (b_vr.to(tl.float32) - egam[:, None] * b_A)
+-    # (I + X)^-1 rhs = (I - X)(I + X^2)(I + X^4)(I + X^8) rhs, applied right to left to the [NP, BV] rhs
+-    X2 = tl.dot(X, X, input_precision=FP32_DOT_PRECISION)
+-    X4 = tl.dot(X2, X2, input_precision=FP32_DOT_PRECISION)
+-    X8 = tl.dot(X4, X4, input_precision=FP32_DOT_PRECISION)
+-    r = rhs
+-    if NP > 16 and MAXD >= 16:  # depth >= 16 possible: one more factor (I + X^16); else X^16 == 0 exactly
+-        X16 = tl.dot(X8, X8, input_precision=FP32_DOT_PRECISION)
+-        r = r + tl.dot(X16, r, input_precision=FP32_DOT_PRECISION)
+-    r = r + tl.dot(X8, r, input_precision=FP32_DOT_PRECISION)
+-    r = r + tl.dot(X4, r, input_precision=FP32_DOT_PRECISION)
+-    r = r + tl.dot(X2, r, input_precision=FP32_DOT_PRECISION)
+-    vp = r - tl.dot(X, r, input_precision=FP32_DOT_PRECISION)
+-    b_o = egam[:, None] * b_QH + tl.dot(P, vp, input_precision=FP32_DOT_PRECISION)
++    if ORDER_SOLVE:
++        # Visit each row's ancestors in logical order and skip unrelated nodes.
++        acc_r = rhs
++        acc_o = egam[:, None] * b_QH
++        for j in range(0, N):
++            node_r = tl.sum(tl.where(tt[:, None] == j, acc_r, 0.0), 0)
++            coeff = tl.sum(tl.where(tt[None, :] == j, X, 0.0), 1)
++            delta = tl.sum(tl.where(tt[None, :] == j, P, 0.0), 1)
++            acc_r = tl.where(coeff[:, None] != 0.0, acc_r - coeff[:, None] * node_r[None, :], acc_r)
++            acc_o = tl.where(delta[:, None] != 0.0, acc_o + delta[:, None] * node_r[None, :], acc_o)
++        b_o = acc_o
++    else:
++        # (I + X)^-1 rhs = (I - X)(I + X^2)(I + X^4)(I + X^8) rhs.
++        X2 = tl.dot(X, X, input_precision=FP32_DOT_PRECISION)
++        X4 = tl.dot(X2, X2, input_precision=FP32_DOT_PRECISION)
++        X8 = tl.dot(X4, X4, input_precision=FP32_DOT_PRECISION)
++        r = rhs
++        if NP > 16 and MAXD >= 16:  # depth >= 16 possible: one more factor
++            X16 = tl.dot(X8, X8, input_precision=FP32_DOT_PRECISION)
++            r = r + tl.dot(X16, r, input_precision=FP32_DOT_PRECISION)
++        r = r + tl.dot(X8, r, input_precision=FP32_DOT_PRECISION)
++        r = r + tl.dot(X4, r, input_precision=FP32_DOT_PRECISION)
++        r = r + tl.dot(X2, r, input_precision=FP32_DOT_PRECISION)
++        vp = r - tl.dot(X, r, input_precision=FP32_DOT_PRECISION)
++        b_o = egam[:, None] * b_QH + tl.dot(P, vp, input_precision=FP32_DOT_PRECISION)
+     tl.store(o + (toks[:, None] * HV + i_hv) * V + o_v[None, :], b_o.to(o.dtype.element_ty), mask=mv)
+     sbase = row * N + tt
+     tl.store(v_out + (sbase[:, None] * HV + i_hv) * V + o_v[None, :], b_vr, mask=mv)
+@@ -338,6 +408,7 @@
+     beta_buf,
+     n_nodes: int,
+     ancestors=None,
++    paths=None,
+     softplus_beta: float = 1.0,
+     softplus_threshold: float = 20.0,
+     scale=None,
+@@ -368,6 +439,8 @@
+             N=N, NP=max(16, triton.next_power_of_2(N)), H=H, HV=HV, K=K, V=V, BK=BK, BV=BVW,
+             MAXD=_x4_max_depth(N), FP32_DOT_PRECISION="ieee" if is_maca() else "tf32x3",
+             num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY, REUSE_ANCESTORS=ancestors is not None,
++            ORDER_GATES=_ORDER_WY_GATES,
++            ORDER_SOLVE=_WY_ORDERED_SOLVE,
+         )
+         return o
+     _gdn_tree_paths_kernel[(NV, bs * N, HV)](
+@@ -383,6 +456,7 @@
+         cache_indices,
+         ssm_states.stride(0),
+         parents,
++        paths if paths is not None else parents,
+         scratch_rows,
+         kn_buf,
+         v_buf,
+@@ -404,6 +478,7 @@
+         V=V,
+         BK=BK,
+         BV=BV,
++        USE_PATH_TABLE=paths is not None,
+         num_warps=1,
+         num_stages=3,
+     )
+--- a/python/sglang/srt/layers/attention/linear/gdn_backend.py
++++ b/python/sglang/srt/layers/attention/linear/gdn_backend.py
+@@ -1004,8 +1004,10 @@
+             if getattr(mamba_cache_params, "specpilot_tree_kn", None) is not None:
+                 # SPECPILOT_TREE_GDN=paths: snapshot-free path-parallel tree verify.
+                 from sglang.srt.speculative.specpilot_tree_gdn import (
++                    build_gdn_paths,
+                     build_wy_ancestors,
+                     gdn_tree_paths_verify,
++                    reuse_gdn_paths,
+                     reuse_wy_ancestors,
+                 )
+ 
+@@ -1016,6 +1018,12 @@
+                         # Conv just populated the parents for this verify. Capture the
+                         # same build even when warmup reused the metadata object.
+                         forward_metadata.specpilot_wy_ancestors = build_wy_ancestors(retrieve_parent_token)
++                if (
++                    retrieve_parent_token is not None
++                    and reuse_gdn_paths(bs_v, draft_token_num)
++                    and self.req_to_token_pool.mamba_map[layer.layer_id] == 0
++                ):
++                    forward_metadata.specpilot_gdn_paths = build_gdn_paths(retrieve_parent_token)
+                 core_attn_out = gdn_tree_paths_verify(
+                     A_log=layer.A_log,
+                     a=a,
+@@ -1034,6 +1042,7 @@
+                     beta_buf=mamba_cache_params.specpilot_tree_beta,
+                     n_nodes=draft_token_num,
+                     ancestors=forward_metadata.specpilot_wy_ancestors,
++                    paths=forward_metadata.specpilot_gdn_paths,
+                 )
+             elif use_replayssm_fold:
+                 core_attn_out = self._replayssm_fold_target_verify(
+--- a/python/sglang/srt/layers/attention/mamba/mamba2_metadata.py
++++ b/python/sglang/srt/layers/attention/mamba/mamba2_metadata.py
+@@ -50,6 +50,7 @@
+     retrieve_next_sibling: Optional[torch.Tensor] = None
+     retrieve_parent_token: Optional[torch.Tensor] = None
+     specpilot_wy_ancestors: Optional[torch.Tensor] = None
++    specpilot_gdn_paths: Optional[torch.Tensor] = None
+     # For prefill radix cache
+     track_conv_indices: Optional[torch.Tensor] = None
+     track_ssm_h_src: Optional[torch.Tensor] = None

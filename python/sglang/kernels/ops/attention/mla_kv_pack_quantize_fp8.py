@@ -11,6 +11,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 
 
@@ -48,7 +50,7 @@ def _v0_kernel(
     rope_idx = tl.arange(0, QK_ROPE)
     v_idx = tl.arange(0, V_HEAD)
     if ENABLE_PDL:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
     nope_off = (
         t_idx[:, None] * k_nope_stride_t + pid_h * k_nope_stride_h + nope_idx[None, :]
     )
@@ -74,7 +76,7 @@ def _v0_kernel(
     )
     tl.store(v_out_ptr + v_out_off, v_fp8, mask=t_mask[:, None])
     if ENABLE_PDL:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
 
 
 @triton.jit
@@ -105,7 +107,7 @@ def _v1_flat_kernel(
     ENABLE_PDL: tl.constexpr,
 ):
     if ENABLE_PDL:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
     pid = tl.program_id(0)
     pair_idx = pid * BLOCK + tl.arange(0, BLOCK)
     total = s_total * num_heads
@@ -142,7 +144,7 @@ def _v1_flat_kernel(
     )
     tl.store(v_out_ptr + v_out_off, v_fp8, mask=mask[:, None])
     if ENABLE_PDL:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
 
 
 def _pick_kernel(s: int, num_heads: int) -> Tuple[str, dict]:

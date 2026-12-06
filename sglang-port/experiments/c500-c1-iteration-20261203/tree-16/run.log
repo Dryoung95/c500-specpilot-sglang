@@ -1,0 +1,62 @@
+ready (/data/specpilot-data/c500-c1-iteration-20261203/tree-16/server.log)
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+mmlu/all/test/0 306 True 3.09
+mmlu/all/test/1 664 True 7.02
+mmlu/all/test/2 589 True 5.31
+mmlu/all/test/3 629 True 8.88
+mmlu/all/test/4 602 True 4.6
+mmlu/all/test/5 593 True 6.74
+mmlu/all/test/6 374 True 4.27
+mmlu/all/test/7 457 False 6.15
+mmlu/all/test/8 526 True 5.9
+mmlu/all/test/9 214 True 2.27
+mmlu/all/test/10 1124 True 14.68
+mmlu/all/test/11 281 True 3.37
+mmlu/all/test/12 365 True 4.16
+mmlu/all/test/13 436 True 4.84
+mmlu/all/test/14 669 True 8.25
+mmlu/all/test/15 413 True 5.76
+mmlu/all/test/16 79 True 1.04
+mmlu/all/test/17 179 True 1.85
+mmlu/all/test/18 164 True 2.1
+mmlu/all/test/19 374 True 4.79
+gsm8k/main/0 89 True 1.31
+gsm8k/main/1 61 True 0.91
+gsm8k/main/2 1047 True 11.85
+gsm8k/main/3 63 True 0.93
+gsm8k/main/4 264 True 2.57
+gsm8k/main/5 331 True 3.35
+gsm8k/main/6 131 True 1.23
+gsm8k/main/7 413 True 3.45
+gsm8k/main/8 516 True 5.48
+gsm8k/main/9 205 True 1.91
+gsm8k/main/10 267 True 2.52
+gsm8k/main/11 190 True 1.51
+gsm8k/main/12 1303 False 18.53
+gsm8k/main/13 388 True 3.46
+gsm8k/main/14 86 False 1.18
+gsm8k/main/15 297 True 2.78
+gsm8k/main/16 2048 False 29.69
+gsm8k/main/17 169 True 1.88
+gsm8k/main/18 70 True 0.98
+gsm8k/main/19 289 True 3.0
+HumanEval/0 429 None 4.15
+HumanEval/1 783 None 9.46
+HumanEval/2 666 None 8.33
+HumanEval/3 246 None 2.12
+HumanEval/4 305 None 2.72
+HumanEval/5 688 None 7.48
+HumanEval/6 511 None 5.83
+HumanEval/7 330 None 3.39
+HumanEval/8 328 None 3.06
+HumanEval/9 471 None 5.58
+8 / 10
+[{'id': 'HumanEval/5', 'correct': False, 'reason': "NameError: name 'List' is not defined. Did you mean: 'list'?", 'finish_reason': 'stop'}, {'id': 'HumanEval/7', 'correct': False, 'reason': "NameError: name 'List' is not defined. Did you mean: 'list'?", 'finish_reason': 'stop'}]
+{"input": 512, "round": 1, "tok_s": 84.44141131358384, "ttft_p50_s": 0.3407770619960502, "tpot_p50_ms": 9.870417253114283}
+{"input": 512, "round": 2, "tok_s": 84.56585170365972, "ttft_p50_s": 0.33746650198008865, "tpot_p50_ms": 9.863425500453541}
+{"input": 512, "round": 3, "tok_s": 84.60853604953857, "ttft_p50_s": 0.3362773630069569, "tpot_p50_ms": 9.866368021432528}
+{"input": 4096, "round": 1, "tok_s": 28.098998623384553, "ttft_p50_s": 3.7754668740089983, "tpot_p50_ms": 18.432225193828344}
+{"input": 4096, "round": 2, "tok_s": 28.093079610266646, "ttft_p50_s": 3.7734810864785686, "tpot_p50_ms": 18.43233352718765}
+{"input": 4096, "round": 3, "tok_s": 28.129761454460517, "ttft_p50_s": 3.7659787269076332, "tpot_p50_ms": 18.41351892159996}
+stopped pgid 1805152

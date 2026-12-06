@@ -1,0 +1,13 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -2732,8 +2732,8 @@
+ 
+         if self.selector is not None:
+             self._selector_sample = None
+-            if self._draft_sampler is not None:
+-                # Consumed by the in-graph sample; must be staged before the replay.
++            if self._draft_sampler is not None and self._tree_cfg is None:
++                # Only the chain selector consumes per-request sampling params.
+                 self._draft_sampler.stage_sampling_params(
+                     bs=bs, sampling_info=batch.sampling_info
+                 )

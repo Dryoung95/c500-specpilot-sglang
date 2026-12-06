@@ -1,0 +1,65 @@
+--- a/python/sglang/srt/speculative/specpilot_tree.py
++++ b/python/sglang/srt/speculative/specpilot_tree.py
+@@ -226,6 +226,7 @@
+     K: tl.constexpr,
+     N: tl.constexpr,
+     NP: tl.constexpr,
++    BRANCH_BOOST: tl.constexpr,
+     NORM: tl.constexpr,  # False: scores are ready edge log-scores (SPECPILOT_D3M_CALIB), no temperature / lse
+ ):
+     b = tl.program_id(0).to(tl.int64)
+@@ -258,10 +259,21 @@
+     vals = tl.load(s_base + (pidx % K), mask=pidx < K, other=0.0).to(tl.float32)
+     pool = tl.where(pidx < K, vals * inv_temp - lse, float("-inf"))
+ 
++    bonus = tl.full([P], 0.0, tl.float32)
++    if BRANCH_BOOST > 0:
++        hi = tl.max(row, 0)
++        first = tl.min(tl.where(row == hi, kidx, K), 0)
++        second = tl.max(tl.where(kidx != first, row, float("-inf")), 0)
++        gap = hi - second
++        bonus = tl.where((pidx < K) & (pidx != first), BRANCH_BOOST * tl.maximum(0.0, 1.0 - gap), 0.0)
++
+     for n in tl.static_range(1, N):
+-        best = tl.max(pool, 0)
+-        e = tl.min(tl.where(pool == best, pidx, P), 0)
++        priority = pool + bonus if BRANCH_BOOST > 0 else pool
++        best = tl.max(priority, 0)
++        e = tl.min(tl.where(priority == best, pidx, P), 0)
+         e = tl.minimum(e, P - 1)
++        if BRANCH_BOOST > 0:
++            best = tl.max(tl.where(pidx == e, pool, float("-inf")), 0)
+         p = (e // K).to(tl.int64)
+         c = (e % K).to(tl.int64)
+         p_dep = tl.sum(tl.where(nidx == p, n_dep, 0), 0)
+@@ -286,6 +298,12 @@
+         seg = (pidx // K) == n
+         vals = tl.load(r_base + (pidx % K), mask=seg, other=0.0).to(tl.float32)
+         pool = tl.where(seg & has_kids, best + vals * inv_temp - lse, pool)
++        if BRANCH_BOOST > 0:
++            hi = tl.max(row, 0)
++            first = tl.min(tl.where(row == hi, kidx, K), 0)
++            second = tl.max(tl.where(kidx != first, row, float("-inf")), 0)
++            gap = hi - second
++            bonus = tl.where(seg & (pidx % K != first), BRANCH_BOOST * tl.maximum(0.0, 1.0 - gap), bonus)
+ 
+     out_mask = nidx < N
+     o_base = b * N
+@@ -333,6 +351,9 @@
+     norm = not d3m_calib_enabled()
+     if not norm:  # SPECPILOT_D3M_CALIB
+         scores = d3m_calibrate(scores, inv_temps)
++    boost = float(os.environ.get("SPECPILOT_C500_BRANCH_BOOST", "0"))
++    if boost and not norm:
++        raise ValueError("Branch prioritization requires normalized conditional scores")
+     _tree_build_kernel[(bs,)](
+         scores,
+         cand_ids,
+@@ -349,6 +370,7 @@
+         N=N,
+         NP=_np2(N),
+         NORM=norm,
++        BRANCH_BOOST=boost,
+     )
+ 
+ 

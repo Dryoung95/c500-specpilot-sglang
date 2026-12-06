@@ -16,6 +16,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 
 # 0 (unset) keeps the stock causal_conv1d_update path.
@@ -88,8 +90,8 @@ def _x3_conv_verify_kernel(
     USE_GDC: tl.constexpr = False,
 ):
     if USE_GDC:
-        tl.extra.cuda.gdc_wait()
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_wait()
+        gdc_launch_dependents()
 
     idx_seq = tl.program_id(0)
     idx_feats = tl.program_id(1) * BLOCK_N + tl.arange(0, BLOCK_N)

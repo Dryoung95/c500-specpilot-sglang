@@ -1,0 +1,38 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/lib/python3.10/site-packages/torchvision/datapoints/__init__.py:12: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+/opt/conda/lib/python3.10/site-packages/torchvision/transforms/v2/__init__.py:54: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+Traceback (most recent call last):
+  File "/data/specpilot-data/c500-c1-iteration-20261203/check_split_attention.py", line 76, in <module>
+    main()
+  File "/data/specpilot-data/c500-c1-iteration-20261203/check_split_attention.py", line 61, in main
+    out = candidate(splits)
+  File "/data/specpilot-data/c500-c1-iteration-20261203/check_split_attention.py", line 46, in candidate
+    return tree_attention(
+  File "/data/specpilot-data/c500-c1-iteration-20261203/engine-split-attention/python/sglang/srt/speculative/specpilot_d8_attn.py", line 217, in tree_attention
+    _d8_tree_attn_kernel[(QB, S + 1, HKV)](
+  File "/opt/conda/lib/python3.10/site-packages/triton/runtime/jit.py", line 345, in <lambda>
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+  File "/opt/conda/lib/python3.10/site-packages/triton/runtime/jit.py", line 662, in run
+    kernel = self.compile(
+  File "/opt/conda/lib/python3.10/site-packages/triton/compiler/compiler.py", line 276, in compile
+    module = src.make_ir(options, codegen_fns, context)
+  File "/opt/conda/lib/python3.10/site-packages/triton/compiler/compiler.py", line 113, in make_ir
+    return ast_to_ttir(self.fn, self, context=context, options=options, codegen_fns=codegen_fns)
+triton.compiler.errors.CompilationError: at 23:4:
+    rows = i_qb * BM + tl.arange(0, BM)
+    rvalid = rows < N * G
+    tok = rows // G
+    hq = i_kv * G + rows % G
+    dd = tl.arange(0, D)
+    q = tl.load(q_ptr + tok[:, None].to(tl.int64) * sq_t + hq[:, None] * sq_h + dd[None, :], mask=rvalid[:, None],
+                other=0.0)
+    m_i = tl.full([BM], float("-inf"), tl.float32)
+    l_i = tl.zeros([BM], tl.float32)
+    acc = tl.zeros([BM, D], tl.float32)
+    qk_scale = scale * 1.44269504088896  # exp2 domain
+    if i_s < S:
+    ^
+AssertionError('mismatched type for L between then block (int32) and else block (int64)')

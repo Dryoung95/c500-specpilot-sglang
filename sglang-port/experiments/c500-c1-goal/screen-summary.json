@@ -1,0 +1,197 @@
+[
+  {
+    "temperature": "1",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 28.1438052856829,
+    "rounds": 389,
+    "accepted": 1933,
+    "matched_prefix_rounds": {
+      "control": 389,
+      "candidate": 389
+    },
+    "divergences": []
+  },
+  {
+    "temperature": "broad",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 28.485869417898357,
+    "rounds": 393,
+    "accepted": 1938,
+    "matched_prefix_rounds": {
+      "control": 244,
+      "candidate": 242
+    },
+    "divergences": [
+      {
+        "id": "mmlu/all/test/1",
+        "prefix_output_tokens": 0,
+        "position": 61,
+        "control_token": 12204,
+        "candidate_token": 1534
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "prefix_output_tokens": 0,
+        "position": 57,
+        "control_token": 6558,
+        "candidate_token": 8439
+      },
+      {
+        "id": "mmlu/all/test/10",
+        "prefix_output_tokens": 0,
+        "position": 125,
+        "control_token": 524,
+        "candidate_token": 25936
+      },
+      {
+        "id": "gsm8k/main/12",
+        "prefix_output_tokens": 128,
+        "position": 104,
+        "control_token": 6681,
+        "candidate_token": 24660
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 128,
+        "position": 123,
+        "control_token": 369,
+        "candidate_token": 30
+      },
+      {
+        "id": "HumanEval/7",
+        "prefix_output_tokens": 0,
+        "position": 43,
+        "control_token": 494,
+        "candidate_token": 18904
+      }
+    ]
+  },
+  {
+    "temperature": "deep",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 29.60152560682036,
+    "rounds": 411,
+    "accepted": 1925,
+    "matched_prefix_rounds": {
+      "control": 220,
+      "candidate": 231
+    },
+    "divergences": [
+      {
+        "id": "mmlu/all/test/1",
+        "prefix_output_tokens": 0,
+        "position": 61,
+        "control_token": 12204,
+        "candidate_token": 1534
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "prefix_output_tokens": 0,
+        "position": 118,
+        "control_token": 8,
+        "candidate_token": 28803
+      },
+      {
+        "id": "gsm8k/main/12",
+        "prefix_output_tokens": 128,
+        "position": 126,
+        "control_token": 381,
+        "candidate_token": 2977
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 0,
+        "position": 11,
+        "control_token": 11,
+        "candidate_token": 54874
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 128,
+        "position": 77,
+        "control_token": 11,
+        "candidate_token": 10610
+      },
+      {
+        "id": "HumanEval/5",
+        "prefix_output_tokens": 128,
+        "position": 107,
+        "control_token": 4222,
+        "candidate_token": 6970
+      },
+      {
+        "id": "HumanEval/7",
+        "prefix_output_tokens": 0,
+        "position": 43,
+        "control_token": 494,
+        "candidate_token": 18904
+      }
+    ]
+  },
+  {
+    "temperature": "deeper",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 31.792651755735278,
+    "rounds": 445,
+    "accepted": 1880,
+    "matched_prefix_rounds": {
+      "control": 220,
+      "candidate": 255
+    },
+    "divergences": [
+      {
+        "id": "mmlu/all/test/1",
+        "prefix_output_tokens": 0,
+        "position": 110,
+        "control_token": 4222,
+        "candidate_token": 17498
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "prefix_output_tokens": 0,
+        "position": 118,
+        "control_token": 8,
+        "candidate_token": 28803
+      },
+      {
+        "id": "mmlu/all/test/10",
+        "prefix_output_tokens": 0,
+        "position": 91,
+        "control_token": 2166,
+        "candidate_token": 310
+      },
+      {
+        "id": "gsm8k/main/12",
+        "prefix_output_tokens": 128,
+        "position": 126,
+        "control_token": 381,
+        "candidate_token": 2977
+      },
+      {
+        "id": "gsm8k/main/16",
+        "prefix_output_tokens": 128,
+        "position": 41,
+        "control_token": 8491,
+        "candidate_token": 30
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 0,
+        "position": 11,
+        "control_token": 11,
+        "candidate_token": 54874
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 128,
+        "position": 77,
+        "control_token": 11,
+        "candidate_token": 10610
+      }
+    ]
+  }
+]

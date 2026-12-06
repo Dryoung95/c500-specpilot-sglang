@@ -1,0 +1,73 @@
+{
+  "before": {
+    "verification_rounds": 1885,
+    "tokens_per_verify": 10.592572944297082,
+    "e2e_geomean_ms_per_verify": 318.0094578405249,
+    "tag": "c500-sglang-tree-device-ar-tlv-readonly-native-q16-20-qwy-attn-unroll-down-gate-wide",
+    "exact_matches": 20,
+    "requests": 20,
+    "geomean_vs_ar": 1.7086262422689775,
+    "wall_tok_s": [
+      33.44151184370901
+    ],
+    "peak_gpu_mem_gib": 57.708984375,
+    "first_mismatch": {
+      "gsm8k-1182#t0": null,
+      "gsm8k-211#t0": null,
+      "gsm8k-877#t0": null,
+      "gsm8k-1084#t0": null,
+      "humaneval-117#t0": null,
+      "humaneval-114#t0": null,
+      "humaneval-19#t0": null,
+      "humaneval-148#t0": null,
+      "math500-25#t0": null,
+      "math500-127#t0": null,
+      "math500-21#t0": null,
+      "math500-311#t0": null,
+      "mbpp-31#t0": null,
+      "mbpp-250#t0": null,
+      "mbpp-185#t0": null,
+      "mbpp-52#t0": null,
+      "mt-bench-61#t0": null,
+      "mt-bench-63#t0": null,
+      "mt-bench-34#t0": null,
+      "mt-bench-66#t0": null
+    }
+  },
+  "after": {
+    "verification_rounds": 1885,
+    "tokens_per_verify": 10.592572944297082,
+    "e2e_geomean_ms_per_verify": 311.2137618056946,
+    "tag": "c500-sglang-tree-device-ar-tlv-readonly-native-q16-20-qwy-attn-unroll-down-gate-wide-down-wide",
+    "exact_matches": 20,
+    "requests": 20,
+    "geomean_vs_ar": 1.7459359824045801,
+    "wall_tok_s": [
+      34.17002333932422
+    ],
+    "peak_gpu_mem_gib": 57.708984375,
+    "first_mismatch": {
+      "gsm8k-1182#t0": null,
+      "gsm8k-211#t0": null,
+      "gsm8k-877#t0": null,
+      "gsm8k-1084#t0": null,
+      "humaneval-117#t0": null,
+      "humaneval-114#t0": null,
+      "humaneval-19#t0": null,
+      "humaneval-148#t0": null,
+      "math500-25#t0": null,
+      "math500-127#t0": null,
+      "math500-21#t0": null,
+      "math500-311#t0": null,
+      "mbpp-31#t0": null,
+      "mbpp-250#t0": null,
+      "mbpp-185#t0": null,
+      "mbpp-52#t0": null,
+      "mt-bench-61#t0": null,
+      "mt-bench-63#t0": null,
+      "mt-bench-34#t0": null,
+      "mt-bench-66#t0": null
+    }
+  },
+  "changed": {}
+}

@@ -1,0 +1,26 @@
+{
+  "bf16_text_layer_bytes": 48706393088,
+  "bf16_lm_head_bytes": 2542796800,
+  "buffer_bytes": 2147483648,
+  "round_target_ms_at_fixed_acceptance": 67.91991311950633,
+  "required_one_pass_stream_gbps_at_target_ms": 754.5532309180978,
+  "required_two_pass_stream_gbps_at_target_ms": 1509.1064618361956,
+  "copy_ms": [
+    2.9900319576263428,
+    2.980832099914551,
+    2.9839999675750732,
+    2.98524808883667,
+    2.983488082885742
+  ],
+  "reduce_ms": [
+    1.356544017791748,
+    1.355247974395752,
+    1.3551839590072632,
+    1.3545600175857544,
+    1.3556480407714844
+  ],
+  "copy_read_plus_write_gbps": 1439.3322193935126,
+  "reduce_read_gbps": 1584.568793734942,
+  "one_weight_pass_at_copy_rate_ms": 35.60622710828688,
+  "one_weight_pass_at_reduce_rate_ms": 32.342672713629554
+}

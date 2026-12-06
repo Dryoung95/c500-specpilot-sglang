@@ -10,6 +10,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 
 PAD_SLOT_ID = -1
@@ -646,8 +648,8 @@ def _causal_conv1d_update_kernel(
 ):
     # ruff: noqa: E501
     if USE_GDC:
-        tl.extra.cuda.gdc_wait()
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_wait()
+        gdc_launch_dependents()
 
     idx_seq = tl.program_id(0)
     if idx_seq >= batch:

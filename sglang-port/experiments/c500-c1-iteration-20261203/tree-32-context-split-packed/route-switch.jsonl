@@ -1,0 +1,4 @@
+{"matches_expected_graph": true, "input": 4096, "index": 0, "elapsed_s": 9.878718617139384, "ttft_s": 3.619676950154826, "tpot_ms": 24.54471488154548, "verification_rounds": 56, "accepted_draft_tokens": 199}
+{"matches_expected_graph": true, "input": 512, "index": 0, "elapsed_s": 5.237949062837288, "ttft_s": 0.36879358696751297, "tpot_ms": 19.09436310604945, "verification_rounds": 60, "accepted_draft_tokens": 199}
+{"matches_expected_graph": true, "input": 4096, "index": 1, "elapsed_s": 5.607354026986286, "ttft_s": 3.6978623981121927, "tpot_ms": 7.487771552348254, "verification_rounds": 17, "accepted_draft_tokens": 263}
+{"matches_expected_graph": true, "input": 512, "index": 1, "elapsed_s": 1.4316388231236488, "ttft_s": 0.3738219530787319, "tpot_ms": 4.148007968586742, "verification_rounds": 13, "accepted_draft_tokens": 263}

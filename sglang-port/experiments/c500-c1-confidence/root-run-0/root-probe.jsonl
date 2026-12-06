@@ -1,0 +1,4 @@
+{"rid": "root-0", "id": "mmlu/all/test/1", "offset": 0, "position": 12, "input_len": 149, "original_root": 579, "original_predictions": [4563, 22903], "output_ids": [579, 4563]}
+{"rid": "root-1", "id": "gsm8k/main/12", "offset": 128, "position": 104, "input_len": 359, "original_root": 1368, "original_predictions": [6681, 24660], "output_ids": [1368, 24660]}
+{"rid": "root-2", "id": "HumanEval/5", "offset": 128, "position": 107, "input_len": 394, "original_root": 11, "original_predictions": [4222, 460], "output_ids": [11, 4222]}
+{"rid": "root-3", "id": "HumanEval/7", "offset": 0, "position": 43, "input_len": 202, "original_root": 2830, "original_predictions": [494, 18904], "output_ids": [2830, 494]}

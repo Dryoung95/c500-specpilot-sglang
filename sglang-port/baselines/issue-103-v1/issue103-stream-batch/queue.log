@@ -1,0 +1,25 @@
+Port 30103 is occupied
+ready (/data/specpilot-data/issue103-stream-batch/server-512-c8.log)
+{"input": 512, "concurrency": 8, "round": 1, "wall_s": 263.20419440302067, "successful": 120, "failed": 0, "tok_s": 116.71546522910367, "qualified_per_s": 0.0, "ttft_s": {"p50": 1.4687478500418365, "p99": 16.205853447965346}, "tpot_ms": {"p50": 52.00832610055074, "p99": 52.031996052100446}}
+{"input": 512, "concurrency": 8, "round": 2, "wall_s": 263.22596680605784, "successful": 120, "failed": 0, "tok_s": 116.7058112569653, "qualified_per_s": 0.0, "ttft_s": {"p50": 1.4688735624076799, "p99": 16.207938140488697}, "tpot_ms": {"p50": 52.01100806714784, "p99": 52.03906855435457}}
+{"input": 512, "concurrency": 8, "round": 3, "wall_s": 263.23929210496135, "successful": 120, "failed": 0, "tok_s": 116.69990355296588, "qualified_per_s": 0.0, "ttft_s": {"p50": 1.4692686954513192, "p99": 16.20670959695242}, "tpot_ms": {"p50": 52.016529002153845, "p99": 52.03712922241539}}
+stopped pgid 1676491
+ready (/data/specpilot-data/issue103-stream-batch/server-4096-c8.log)
+{"input": 4096, "concurrency": 8, "round": 1, "wall_s": 714.6327159570064, "successful": 120, "failed": 0, "tok_s": 42.98711675809727, "qualified_per_s": 0.0, "ttft_s": {"p50": 21.904868050594814, "p99": 48.466458142581395}, "tpot_ms": {"p50": 103.29028285683735, "p99": 131.81212050734345}}
+{"input": 4096, "concurrency": 8, "round": 2, "wall_s": 715.0126677851658, "successful": 120, "failed": 0, "tok_s": 42.96427375917512, "qualified_per_s": 0.0, "ttft_s": {"p50": 21.91384933097288, "p99": 48.49829890080029}, "tpot_ms": {"p50": 103.36031761184773, "p99": 131.88451670586844}}
+{"input": 4096, "concurrency": 8, "round": 3, "wall_s": 715.3631880260073, "successful": 120, "failed": 0, "tok_s": 42.94322172876914, "qualified_per_s": 0.0, "ttft_s": {"p50": 21.919612359954044, "p99": 48.50503913258435}, "tpot_ms": {"p50": 103.41062654658933, "p99": 131.95546918634471}}
+stopped pgid 1679681
+ready (/data/specpilot-data/issue103-stream-batch/server-512-c32.log)
+{"input": 512, "concurrency": 32, "round": 1, "wall_s": 93.45969029981643, "successful": 120, "failed": 0, "tok_s": 328.69785788344666, "qualified_per_s": 0.0, "ttft_s": {"p50": 3.5275575290434062, "p99": 27.107317728947383}, "tpot_ms": {"p50": 74.68089444480617, "p99": 78.98974794825978}}
+{"input": 512, "concurrency": 32, "round": 2, "wall_s": 93.51810562005267, "successful": 120, "failed": 0, "tok_s": 328.49253945337455, "qualified_per_s": 0.0, "ttft_s": {"p50": 3.5228920419467613, "p99": 27.12160128751304}, "tpot_ms": {"p50": 74.72570103538388, "p99": 79.07515169657292}}
+{"input": 512, "concurrency": 32, "round": 3, "wall_s": 93.71347473189235, "successful": 120, "failed": 0, "tok_s": 327.80771482316453, "qualified_per_s": 0.0, "ttft_s": {"p50": 3.5334517060546204, "p99": 27.140820930737537}, "tpot_ms": {"p50": 74.77608510548723, "p99": 79.51606518181735}}
+stopped pgid 1683902
+ready (/data/specpilot-data/issue103-stream-batch/server-4096-c32.log)
+Concurrent warmup failed
+FAILED workload 4096/256 C32; see warmup and server logs
+stopped pgid 1686932
+ready (/data/specpilot-data/issue103-stream-batch/server-4096-c32.log)
+{"input": 4096, "concurrency": 32, "round": 1, "wall_s": 618.6722375540994, "successful": 120, "failed": 0, "tok_s": 49.65472528951763, "qualified_per_s": 0.0, "ttft_s": {"p50": 127.859916243935, "p99": 149.61131691784598}, "tpot_ms": {"p50": 135.7349247018825, "p99": 192.76004810949019}}
+{"input": 4096, "concurrency": 32, "round": 2, "wall_s": 618.8107647120487, "successful": 120, "failed": 0, "tok_s": 49.64360956825782, "qualified_per_s": 0.0, "ttft_s": {"p50": 127.87639444251545, "p99": 149.6163758561737}, "tpot_ms": {"p50": 135.77811956889562, "p99": 192.79043532897006}}
+{"input": 4096, "concurrency": 32, "round": 3, "wall_s": 619.1161687888671, "successful": 120, "failed": 0, "tok_s": 49.61912085109221, "qualified_per_s": 0.0, "ttft_s": {"p50": 127.96112820750568, "p99": 149.75924011636758}, "tpot_ms": {"p50": 135.85114380956497, "p99": 192.9026441659194}}
+stopped pgid 1688660

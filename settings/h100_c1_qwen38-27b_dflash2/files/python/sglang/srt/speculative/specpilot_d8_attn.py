@@ -20,6 +20,8 @@ import os
 import torch
 import triton
 import triton.language as tl
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 
 _D8_ATTN = os.environ.get("SPECPILOT_D8_ATTN", "0") not in ("", "0")
 _D8_ATTN_SPLITS = int(os.environ.get("SPECPILOT_D8_ATTN_SPLITS", "8") or 8)
@@ -43,7 +45,7 @@ def _d8_tree_attn_kernel(
     SFX_F32: tl.constexpr = True,
 ):
     if PDL:
-        tl.extra.cuda.gdc_launch_dependents()  # the combine kernel launches and loads the gate meanwhile
+        gdc_launch_dependents()  # the combine kernel launches and loads the gate meanwhile
     i_qb, i_s, i_kv = tl.program_id(0), tl.program_id(1), tl.program_id(2)
     rows = i_qb * BM + tl.arange(0, BM)
     rvalid = rows < N * G
@@ -123,7 +125,7 @@ def _d8_tree_attn_combine_kernel(
     RB: tl.constexpr, HAS_GATE: tl.constexpr, PDL: tl.constexpr, TRIGGER: tl.constexpr = False,
 ):
     if TRIGGER:  # a PDL-launched o_proj GEMM may pre-stage its weights now (it waits for this kernel's output)
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     # merge the S + 1 partials of RB rows of one KV head, sigmoid output gate, bf16 store
     i_r, i_kv = tl.program_id(0), tl.program_id(1)
     rows = i_r * RB + tl.arange(0, RB)
@@ -135,7 +137,7 @@ def _d8_tree_attn_combine_kernel(
         gt = tl.load(gate_ptr + tok[:, None].to(tl.int64) * sg_t + hq[:, None] * sg_h + dd[None, :],
                      mask=rvalid[:, None], other=0.0).to(tl.float32)
     if PDL:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
     qb = rows // BM
     rr = rows % BM
     base = (i_kv * QB + qb) * (S + 1)

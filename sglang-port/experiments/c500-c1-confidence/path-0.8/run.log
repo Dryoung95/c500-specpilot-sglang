@@ -1,0 +1,20 @@
+ready (/data/specpilot-data/c500-c1-confidence/path-0.8/server.log)
+mmlu/all/test/1 0 19 2.679
+mmlu/all/test/1 128 15 2.349
+mmlu/all/test/8 0 24 3.258
+mmlu/all/test/8 128 25 3.467
+mmlu/all/test/10 0 22 3.113
+mmlu/all/test/10 128 31 4.255
+gsm8k/main/2 0 20 2.728
+gsm8k/main/2 128 20 2.885
+gsm8k/main/12 0 19 2.713
+gsm8k/main/12 128 31 4.163
+gsm8k/main/16 0 15 2.228
+gsm8k/main/16 128 20 2.832
+HumanEval/2 0 24 3.227
+HumanEval/2 128 23 3.266
+HumanEval/5 0 26 3.554
+HumanEval/5 128 21 2.976
+HumanEval/7 0 20 2.979
+HumanEval/7 128 9 1.586
+stopped pgid 2098913

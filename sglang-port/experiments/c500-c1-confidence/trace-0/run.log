@@ -1,0 +1,38 @@
+ready (/data/specpilot-data/c500-c1-confidence/trace-0/server.log)
+free-0 HumanEval/1 0 {}
+free-1 HumanEval/1 128 {}
+free-2 HumanEval/2 0 {126: 17}
+free-3 HumanEval/2 128 {77: 10610, 123: 30}
+free-4 HumanEval/5 0 {104: 1132}
+free-5 HumanEval/5 128 {107: 4222, 121: 2830}
+free-6 HumanEval/6 0 {}
+free-7 HumanEval/6 128 {}
+free-8 HumanEval/7 0 {43: 494}
+free-9 HumanEval/7 128 {}
+free-10 HumanEval/9 0 {}
+free-11 HumanEval/9 128 {}
+free-12 gsm8k/main/12 0 {}
+free-13 gsm8k/main/12 128 {71: 22, 104: 6681}
+free-14 gsm8k/main/16 0 {}
+free-15 gsm8k/main/16 128 {}
+free-16 gsm8k/main/17 0 {}
+free-17 gsm8k/main/17 128 {}
+free-18 gsm8k/main/2 0 {37: 29201}
+free-19 gsm8k/main/2 128 {}
+free-20 gsm8k/main/5 0 {}
+free-21 gsm8k/main/5 128 {}
+free-22 gsm8k/main/6 0 {}
+free-23 gsm8k/main/6 128 {}
+free-24 mmlu/all/test/1 0 {12: 4563, 61: 1534}
+free-25 mmlu/all/test/1 128 {}
+free-26 mmlu/all/test/10 0 {91: 2166}
+free-27 mmlu/all/test/10 128 {109: 264}
+free-28 mmlu/all/test/13 0 {}
+free-29 mmlu/all/test/13 128 {}
+free-30 mmlu/all/test/3 0 {}
+free-31 mmlu/all/test/3 128 {}
+free-32 mmlu/all/test/4 0 {}
+free-33 mmlu/all/test/4 128 {}
+free-34 mmlu/all/test/8 0 {118: 28803}
+free-35 mmlu/all/test/8 128 {}
+stopped pgid 1993583

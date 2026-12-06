@@ -1,0 +1,78 @@
+[
+  {
+    "skip_q_mlp": false,
+    "requests": [
+      {
+        "key": "gsm8k-1182#t0",
+        "tokens": 256,
+        "first_difference": null,
+        "verify_rounds": 23,
+        "tokens_per_verify": 11.130434782608695,
+        "elapsed_s": 7.637200332945213
+      },
+      {
+        "key": "mbpp-185#t0",
+        "tokens": 256,
+        "first_difference": null,
+        "verify_rounds": 25,
+        "tokens_per_verify": 10.24,
+        "elapsed_s": 8.260346713010222
+      },
+      {
+        "key": "mbpp-250#t0",
+        "tokens": 256,
+        "first_difference": null,
+        "verify_rounds": 25,
+        "tokens_per_verify": 10.24,
+        "elapsed_s": 8.267420758958906
+      }
+    ],
+    "phase_verify_ms": {
+      "q": 54.3255,
+      "exact": 237.599
+    },
+    "phase_committed_median": {
+      "q": 5.0,
+      "exact": 10.5
+    },
+    "phase_rounds": 76
+  },
+  {
+    "skip_q_mlp": true,
+    "requests": [
+      {
+        "key": "gsm8k-1182#t0",
+        "tokens": 256,
+        "first_difference": null,
+        "verify_rounds": 39,
+        "tokens_per_verify": 6.564102564102564,
+        "elapsed_s": 12.372209982946515
+      },
+      {
+        "key": "mbpp-185#t0",
+        "tokens": 256,
+        "first_difference": null,
+        "verify_rounds": 51,
+        "tokens_per_verify": 5.019607843137255,
+        "elapsed_s": 16.078200238989666
+      },
+      {
+        "key": "mbpp-250#t0",
+        "tokens": 256,
+        "first_difference": null,
+        "verify_rounds": 57,
+        "tokens_per_verify": 4.491228070175438,
+        "elapsed_s": 17.89106523792725
+      }
+    ],
+    "phase_verify_ms": {
+      "q": 47.974000000000004,
+      "exact": 238.119
+    },
+    "phase_committed_median": {
+      "q": 4.0,
+      "exact": 3.0
+    },
+    "phase_rounds": 150
+  }
+]

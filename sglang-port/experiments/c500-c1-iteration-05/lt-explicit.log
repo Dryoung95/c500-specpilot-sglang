@@ -1,0 +1,17 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/lib/python3.10/site-packages/torch/utils/cpp_extension.py:2159: UserWarning: TORCH_CUDA_ARCH_LIST is not set, all archs for visible cards are included for compilation. 
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{"shape": "gate_up", "m": 32, "n": 34816, "k": 5120, "mcblas_ms": 0.25912800431251526}
+{"shape": "gate_up", "choices": 1}
+{"shape": "gate_up", "algo": "heuristic-0", "ms": 0.2591739892959595, "speedup": 0.9998225709934506, "different": 0, "elements": 4456448}
+{"shape": "down", "m": 32, "n": 5120, "k": 17408, "mcblas_ms": 0.1371700018644333}
+{"shape": "down", "choices": 1}
+{"shape": "down", "algo": "heuristic-0", "ms": 0.1371999979019165, "speedup": 0.9997813699858461, "different": 0, "elements": 655360}
+{"shape": "qkvz", "m": 32, "n": 16384, "k": 5120, "mcblas_ms": 0.13761599361896515}
+{"shape": "qkvz", "choices": 1}
+{"shape": "qkvz", "algo": "heuristic-0", "ms": 0.13766199350357056, "speedup": 0.9996658490594631, "different": 0, "elements": 2097152}
+{"shape": "gdn_out", "m": 32, "n": 5120, "k": 6144, "mcblas_ms": 0.06033200025558472}
+{"shape": "gdn_out", "choices": 1}
+{"shape": "gdn_out", "algo": "heuristic-0", "ms": 0.06040000170469284, "speedup": 0.9988741482253495, "different": 0, "elements": 655360}

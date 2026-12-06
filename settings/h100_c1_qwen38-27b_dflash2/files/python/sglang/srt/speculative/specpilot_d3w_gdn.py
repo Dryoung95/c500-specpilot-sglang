@@ -34,6 +34,8 @@ import os
 import torch
 import triton
 import triton.language as tl
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 
 _D3W_GDN = os.environ.get("SPECPILOT_D3W_GDN", "0") not in ("", "0")
 _D3W_PREP_WARPS = int(os.environ.get("SPECPILOT_D3W_PREP_WARPS", "8") or 8)
@@ -228,7 +230,7 @@ def _d3w_prep_a_kernel(
     # d8's prep on block A (rows 0..31) with the solve kept explicit: A^-1 = (I - X)(I + X^2)(I + X^4)(I + X^8)
     # [(I + X^16)], Pf_AA = P_AA A^-1 (block B needs A^-1 rhs_A).
     if PDL_OUT:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     i_n, i_hv = tl.program_id(0), tl.program_id(1)
     G: tl.constexpr = HV // H
     i_h = i_hv // G
@@ -254,7 +256,7 @@ def _d3w_prep_a_kernel(
     sbase = row * N + tt
     gam = tl.sum(tl.where(anc_eq, b_g[None, :], 0.0), 1)
     if PDL_IN:
-        tl.extra.cuda.gdc_wait()  # conv output ready
+        gdc_wait()  # conv output ready
     cb = c_ptr + toks[:, None] * sct
     qb = tl.load(cb + i_h * K + o_k[None, :], mask=mv, other=0.0)
     kb = tl.load(cb + H * K + i_h * K + o_k[None, :], mask=mv, other=0.0)
@@ -343,7 +345,7 @@ def _d3w_state_a_kernel(
 ):
     # d8's state kernel on block A, plus u_A = A^-1 rhs_A for block B (same dot level as Pf_AA rhs_A)
     if TRIGGER:
-        tl.extra.cuda.gdc_launch_dependents()  # the block-B kernel launches and loads its h0 meanwhile
+        gdc_launch_dependents()  # the block-B kernel launches and loads its h0 meanwhile
     i_n, i_hv = tl.program_id(0), tl.program_id(1)
     G: tl.constexpr = HV // H
     i_h = i_hv // G
@@ -358,7 +360,7 @@ def _d3w_state_a_kernel(
     zz = tl.load(z_ptr + toks[:, None] * szt + i_hv * szh + o_v[None, :], mask=mv, other=0.0).to(tl.float32)
     w = tl.load(norm_w + o_v).to(tl.float32)
     if PDL_IN:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
     if slot < 0:
         return
     row = tl.load(row_ptr + i_n).to(tl.int64)
@@ -396,7 +398,7 @@ def _d3w_leaf_b_kernel(
     # W = P_BA - Pf_BB X_BA (Pf_BA = W A^-1), Pf_BB = P_BB (leaves) or P_BB (I + X_BB)^-1 (general).
     # Before the wait: h0 tile, gate, gating, ancestor sets (inputs of the layer, complete before the conv).
     if TRIGGER:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     i_n, i_hv = tl.program_id(0), tl.program_id(1)
     G: tl.constexpr = HV // H
     i_h = i_hv // G
@@ -441,7 +443,7 @@ def _d3w_leaf_b_kernel(
     eBA = tl.where(ancBA, tl.exp(tl.where(ancBA, dBA, 0.0)), 0.0)
     eBB = tl.where(eqBB, tl.exp(tl.where(eqBB, dBB, 0.0)), 0.0)
     if PDL_IN:
-        tl.extra.cuda.gdc_wait()  # block-A state done (=> prep and conv done)
+        gdc_wait()  # block-A state done (=> prep and conv done)
     if slot < 0:
         return
     row = tl.load(row_ptr + i_n).to(tl.int64)
@@ -502,7 +504,7 @@ def _d3w_state_ab_kernel(
     # one program per (request, value head) after prepA: block A (d8 state + u_A = A^-1 rhs_A in registers), then
     # block B (o_B = e^gam Qn_B h0 + W u_A + Pf_BB rhs_B, W and Pf_BB built here); one h0 tile for both blocks.
     if TRIGGER:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     i_n, i_hv = tl.program_id(0), tl.program_id(1)
     G: tl.constexpr = HV // H
     i_h = i_hv // G
@@ -547,7 +549,7 @@ def _d3w_state_ab_kernel(
     eBA = tl.where(ancBA, tl.exp(tl.where(ancBA, dBA, 0.0)), 0.0)
     eBB = tl.where(eqBB, tl.exp(tl.where(eqBB, dBB, 0.0)), 0.0)
     if PDL_IN:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
     if slot < 0:
         return
     row = tl.load(row_ptr + i_n).to(tl.int64)

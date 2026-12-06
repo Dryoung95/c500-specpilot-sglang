@@ -1,0 +1,142 @@
+[
+  {
+    "id": "mmlu/all/test/1",
+    "offset": 0,
+    "position": 12,
+    "original_root": 579,
+    "original_predictions": [
+      4563,
+      22903
+    ],
+    "prefilled_roots": [
+      579,
+      579
+    ],
+    "fresh_predictions": [
+      4563,
+      4563
+    ],
+    "fresh_top_logits": [
+      {
+        "4563": 27.5,
+        "22903": 27.5,
+        "12204": 24.125,
+        "2781": 24.0,
+        "15060": 23.75
+      },
+      {
+        "4563": 27.5,
+        "22903": 27.5,
+        "12204": 24.125,
+        "2781": 24.0,
+        "15060": 23.75
+      }
+    ],
+    "same_tree_tokens": false
+  },
+  {
+    "id": "gsm8k/main/12",
+    "offset": 128,
+    "position": 104,
+    "original_root": 1368,
+    "original_predictions": [
+      6681,
+      24660
+    ],
+    "prefilled_roots": [
+      1368,
+      1368
+    ],
+    "fresh_predictions": [
+      24660,
+      24660
+    ],
+    "fresh_top_logits": [
+      {
+        "24660": 22.125,
+        "6681": 22.0,
+        "7077": 21.75,
+        "835": 21.5,
+        "307": 21.375
+      },
+      {
+        "24660": 22.125,
+        "6681": 22.0,
+        "7077": 21.75,
+        "835": 21.5,
+        "307": 21.375
+      }
+    ],
+    "same_tree_tokens": false
+  },
+  {
+    "id": "HumanEval/5",
+    "offset": 128,
+    "position": 107,
+    "original_root": 11,
+    "original_predictions": [
+      4222,
+      460
+    ],
+    "prefilled_roots": [
+      11,
+      11
+    ],
+    "fresh_predictions": [
+      4222,
+      4222
+    ],
+    "fresh_top_logits": [
+      {
+        "4222": 25.875,
+        "6970": 25.75,
+        "460": 25.75,
+        "4507": 25.25,
+        "694": 24.25
+      },
+      {
+        "4222": 25.875,
+        "6970": 25.75,
+        "460": 25.75,
+        "4507": 25.25,
+        "694": 24.25
+      }
+    ],
+    "same_tree_tokens": false
+  },
+  {
+    "id": "HumanEval/7",
+    "offset": 0,
+    "position": 43,
+    "original_root": 2830,
+    "original_predictions": [
+      494,
+      18904
+    ],
+    "prefilled_roots": [
+      2830,
+      2830
+    ],
+    "fresh_predictions": [
+      494,
+      494
+    ],
+    "fresh_top_logits": [
+      {
+        "494": 26.125,
+        "18904": 26.0,
+        "1120": 23.625,
+        "913": 22.75,
+        "14760": 22.625
+      },
+      {
+        "494": 26.125,
+        "18904": 26.0,
+        "1120": 23.625,
+        "913": 22.75,
+        "14760": 22.625
+      }
+    ],
+    "same_tree_tokens": false
+  }
+]

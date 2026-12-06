@@ -23,12 +23,7 @@ from sglang.srt.utils import is_cuda, is_hip
 _is_cuda = is_cuda()
 _is_hip = is_hip()
 if _is_cuda or _is_hip:
-    from sgl_kernel.kvcacheio import (
-        transfer_kv_all_layer_direct_lf_pf,
-        transfer_kv_direct,
-        transfer_kv_per_layer_direct_pf_lf,
-        transfer_kv_per_layer_mla,
-    )
+    from sgl_kernel import kvcacheio
 if _is_cuda or _is_hip:
     from sglang.kernels.ops.mamba.transfer_mamba import (
         transfer_kv_mamba_lf_pf,
@@ -306,7 +301,7 @@ class MambaPoolHost(HostKVCache):
             # TODO: Rename the interface for clarity.
             # Here, transfer_kv_per_layer_mla is reused to transfer the Mamba state.
             # This has nothing to do with MLA; it's only reused because this interface happens to transfer a single Pool.
-            transfer_kv_per_layer_mla(
+            kvcacheio.transfer_kv_per_layer_mla(
                 src=src,
                 dst=dst,
                 src_indices=src_indices,
@@ -314,7 +309,7 @@ class MambaPoolHost(HostKVCache):
                 item_size=MambaPoolHost._item_size_per_index(src),
             )
         elif io_backend == "direct":
-            transfer_kv_direct(
+            kvcacheio.transfer_kv_direct(
                 src_layers=[src],
                 dst_layers=[dst],
                 src_indices=src_indices,
@@ -353,7 +348,7 @@ class MambaPoolHost(HostKVCache):
                 src_layout_dim=item_size * num_layers,
             )
         elif io_backend == "direct":
-            transfer_kv_per_layer_direct_pf_lf(
+            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                 src_ptrs=[src],
                 dst_ptrs=[dst],
                 src_indices=src_indices,
@@ -397,7 +392,7 @@ class MambaPoolHost(HostKVCache):
             )
         elif io_backend == "direct":
             src_ptrs = [src_layers[i] for i in range(num_layers)]
-            transfer_kv_all_layer_direct_lf_pf(
+            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                 src_ptrs=src_ptrs,
                 dst_ptrs=[dst],
                 src_indices=src_indices,

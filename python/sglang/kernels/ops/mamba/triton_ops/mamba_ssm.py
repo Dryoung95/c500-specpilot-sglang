@@ -11,6 +11,8 @@ import triton
 import triton.language as tl
 from packaging import version
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 
 PAD_SLOT_ID = -1
@@ -164,7 +166,7 @@ def _selective_scan_update_kernel(
     USE_GDC: tl.constexpr = False,
 ):
     if USE_GDC:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
 
     pid_m = tl.program_id(axis=0)
     pid_b = tl.program_id(axis=1)
@@ -345,7 +347,7 @@ def _selective_scan_update_kernel(
         tl.store(state_ptrs, state_to_store, mask=mask)
 
     if USE_GDC:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
 
 
 def selective_state_update(

@@ -1,0 +1,33 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -323,6 +323,10 @@
+         candidate_ids, scores = _selector_lattice(self.draft_model, hs, block_ids[:, 0])
+         if self.tree_cfg is not None:  # SPECPILOT_TREE
+             tree = _dtree.slice_buffers(self.tree_out, bs)
++            if os.environ.get("SPECPILOT_C500_DRAFT_AUDIT"):
++                if not hasattr(self, "_audit_lattice_ids"):
++                    self._audit_lattice_ids = torch.empty_like(candidate_ids)
++                self._audit_lattice_ids.copy_(candidate_ids)
+             _dtree.build_tree(
+                 scores,
+                 candidate_ids,
+@@ -3046,6 +3050,19 @@
+                 req_to_token=self.model_runner.req_to_token_pool.req_to_token,
+                 out=tree_acc,
+             )
++            audit_path = os.environ.get("SPECPILOT_C500_DRAFT_AUDIT")
++            if audit_path and self._draft_sampler is not None and draft_out.can_run_graph:
++                import json
++
++                with open(audit_path, "a") as handle:
++                    handle.write(json.dumps({
++                        "rid": batch.reqs[0].rid,
++                        "input_len": len(batch.reqs[0].origin_input_ids),
++                        "prefix": prefix_lens[0].item(),
++                        "accepted": tree_acc["accept_len"][0].item(),
++                        "bonus": tree_acc["bonus"][0].item(),
++                        "lattice": self._draft_sampler._audit_lattice_ids[0].tolist(),
++                    }) + "\n")
+             accept_len = tree_acc["accept_len"]
+             commit_lens = tree_acc["commit_lens"]
+             bonus = tree_acc["bonus"]

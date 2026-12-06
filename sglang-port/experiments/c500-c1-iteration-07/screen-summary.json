@@ -1,0 +1,99 @@
+[
+  {
+    "temperature": "1",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 28.1438052856829,
+    "rounds": 389,
+    "accepted": 1933,
+    "matched_prefix_rounds": {
+      "control": 389,
+      "candidate": 389
+    },
+    "divergences": []
+  },
+  {
+    "temperature": "modest",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 28.73093358334154,
+    "rounds": 398,
+    "accepted": 1927,
+    "matched_prefix_rounds": {
+      "control": 297,
+      "candidate": 296
+    },
+    "divergences": [
+      {
+        "id": "mmlu/all/test/1",
+        "prefix_output_tokens": 0,
+        "position": 110,
+        "control_token": 4222,
+        "candidate_token": 17498
+      },
+      {
+        "id": "mmlu/all/test/8",
+        "prefix_output_tokens": 0,
+        "position": 57,
+        "control_token": 6558,
+        "candidate_token": 8439
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 128,
+        "position": 77,
+        "control_token": 11,
+        "candidate_token": 10610
+      },
+      {
+        "id": "HumanEval/7",
+        "prefix_output_tokens": 0,
+        "position": 43,
+        "control_token": 494,
+        "candidate_token": 18904
+      }
+    ]
+  },
+  {
+    "temperature": "strong",
+    "requests": 18,
+    "output_tokens": 2304,
+    "seconds": 28.91003619809635,
+    "rounds": 401,
+    "accepted": 1939,
+    "matched_prefix_rounds": {
+      "control": 289,
+      "candidate": 290
+    },
+    "divergences": [
+      {
+        "id": "mmlu/all/test/1",
+        "prefix_output_tokens": 0,
+        "position": 110,
+        "control_token": 4222,
+        "candidate_token": 17498
+      },
+      {
+        "id": "mmlu/all/test/10",
+        "prefix_output_tokens": 128,
+        "position": 109,
+        "control_token": 264,
+        "candidate_token": 14235
+      },
+      {
+        "id": "HumanEval/2",
+        "prefix_output_tokens": 128,
+        "position": 123,
+        "control_token": 369,
+        "candidate_token": 30
+      },
+      {
+        "id": "HumanEval/7",
+        "prefix_output_tokens": 0,
+        "position": 43,
+        "control_token": 494,
+        "candidate_token": 18904
+      }
+    ]
+  }
+]

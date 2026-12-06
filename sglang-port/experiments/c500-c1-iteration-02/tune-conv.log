@@ -1,0 +1,30 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/lib/python3.10/site-packages/torchvision/datapoints/__init__.py:12: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+/opt/conda/lib/python3.10/site-packages/torchvision/transforms/v2/__init__.py:54: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+{"tree": "random", "tile": 128, "warps": 4, "exact": true, "us": 37.66783952713013}
+{"tree": "random", "tile": 32, "warps": 1, "exact": true, "us": 36.24959945678711}
+{"tree": "random", "tile": 32, "warps": 4, "exact": true, "us": 36.720640659332275}
+{"tree": "random", "tile": 64, "warps": 2, "exact": true, "us": 36.771841049194336}
+{"tree": "random", "tile": 64, "warps": 4, "exact": true, "us": 38.75839948654175}
+{"tree": "random", "tile": 128, "warps": 2, "exact": true, "us": 42.25535869598389}
+{"tree": "random", "tile": 256, "warps": 4, "exact": true, "us": 43.29984188079834}
+{"tree": "random", "tile": 256, "warps": 8, "exact": true, "us": 45.793280601501465}
+{"tree": "chain", "tile": 128, "warps": 4, "exact": true, "us": 38.71232032775879}
+{"tree": "chain", "tile": 32, "warps": 1, "exact": true, "us": 39.86943960189819}
+{"tree": "chain", "tile": 32, "warps": 4, "exact": true, "us": 36.869120597839355}
+{"tree": "chain", "tile": 64, "warps": 2, "exact": true, "us": 36.79231882095337}
+{"tree": "chain", "tile": 64, "warps": 4, "exact": true, "us": 38.886399269104004}
+{"tree": "chain", "tile": 128, "warps": 2, "exact": true, "us": 42.439680099487305}
+{"tree": "chain", "tile": 256, "warps": 4, "exact": true, "us": 43.40223789215088}
+{"tree": "chain", "tile": 256, "warps": 8, "exact": true, "us": 46.382079124450684}
+{"tree": "star", "tile": 128, "warps": 4, "exact": true, "us": 38.348801136016846}
+{"tree": "star", "tile": 32, "warps": 1, "exact": true, "us": 35.85024118423462}
+{"tree": "star", "tile": 32, "warps": 4, "exact": true, "us": 36.43392086029053}
+{"tree": "star", "tile": 64, "warps": 2, "exact": true, "us": 36.58751964569092}
+{"tree": "star", "tile": 64, "warps": 4, "exact": true, "us": 38.440959453582764}
+{"tree": "star", "tile": 128, "warps": 2, "exact": true, "us": 42.18368053436279}
+{"tree": "star", "tile": 256, "warps": 4, "exact": true, "us": 43.228158950805664}
+{"tree": "star", "tile": 256, "warps": 8, "exact": true, "us": 45.844478607177734}

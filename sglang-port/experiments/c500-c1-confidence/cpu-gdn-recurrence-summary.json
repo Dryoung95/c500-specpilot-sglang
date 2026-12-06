@@ -1,0 +1,14 @@
+{
+  "exact-stage-0/activations-142.pt": {
+    "max_abs": 9.5367431640625e-07,
+    "different": 52,
+    "max_abs_on_path": 2.384185791015625e-07,
+    "max_observed": 0.0302734375
+  },
+  "exact-stage-0.8/activations-142.pt": {
+    "max_abs": 9.5367431640625e-07,
+    "different": 55,
+    "max_abs_on_path": 2.384185791015625e-07,
+    "max_observed": 0.0302734375
+  }
+}

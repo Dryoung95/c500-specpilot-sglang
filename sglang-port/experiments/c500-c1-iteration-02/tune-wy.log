@@ -1,0 +1,33 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/lib/python3.10/site-packages/torchvision/datapoints/__init__.py:12: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+/opt/conda/lib/python3.10/site-packages/torchvision/transforms/v2/__init__.py:54: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+{"tree": "chain", "bv": 32, "warps": 4, "us": 87.67487525939941, "same_output": true, "same_scratch": true}
+{"tree": "chain", "bv": 32, "warps": 8, "us": 109.09695625305176, "same_output": false, "same_scratch": true}
+{"tree": "chain", "bv": 32, "warps": 16, "us": 201.95327758789062, "same_output": false, "same_scratch": false}
+{"tree": "chain", "bv": 64, "warps": 4, "us": 122.44992256164551, "same_output": false, "same_scratch": true}
+{"tree": "chain", "bv": 64, "warps": 8, "us": 137.67680168151855, "same_output": true, "same_scratch": true}
+{"tree": "chain", "bv": 64, "warps": 16, "us": 176.31231307983398, "same_output": false, "same_scratch": false}
+{"tree": "chain", "bv": 128, "warps": 4, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "chain", "bv": 128, "warps": 8, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "chain", "bv": 128, "warps": 16, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "random", "bv": 32, "warps": 4, "us": 87.88479804992676, "same_output": true, "same_scratch": true}
+{"tree": "random", "bv": 32, "warps": 8, "us": 109.3017578125, "same_output": true, "same_scratch": true}
+{"tree": "random", "bv": 32, "warps": 16, "us": 198.7379264831543, "same_output": false, "same_scratch": false}
+{"tree": "random", "bv": 64, "warps": 4, "us": 122.06080436706543, "same_output": false, "same_scratch": true}
+{"tree": "random", "bv": 64, "warps": 8, "us": 137.4668788909912, "same_output": true, "same_scratch": true}
+{"tree": "random", "bv": 64, "warps": 16, "us": 176.17919921875, "same_output": false, "same_scratch": false}
+{"tree": "random", "bv": 128, "warps": 4, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "random", "bv": 128, "warps": 8, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "random", "bv": 128, "warps": 16, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "star", "bv": 32, "warps": 4, "us": 87.25503921508789, "same_output": true, "same_scratch": true}
+{"tree": "star", "bv": 32, "warps": 8, "us": 108.3289623260498, "same_output": true, "same_scratch": true}
+{"tree": "star", "bv": 32, "warps": 16, "us": 197.4732780456543, "same_output": false, "same_scratch": false}
+{"tree": "star", "bv": 64, "warps": 4, "us": 122.56256103515625, "same_output": true, "same_scratch": true}
+{"tree": "star", "bv": 64, "warps": 8, "us": 136.52992248535156, "same_output": true, "same_scratch": true}
+{"tree": "star", "bv": 64, "warps": 16, "us": 174.40256118774414, "same_output": false, "same_scratch": false}
+{"tree": "star", "bv": 128, "warps": 4, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "star", "bv": 128, "warps": 8, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}
+{"tree": "star", "bv": 128, "warps": 16, "error": "out of resource: shared memory, Required: 114688, Hardware limit: 65536. Reducing block sizes or `num_stages` may help."}

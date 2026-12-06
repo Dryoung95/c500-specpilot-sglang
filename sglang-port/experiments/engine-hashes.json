@@ -1,0 +1,20 @@
+{
+  "c500-c1-confidence/engine": "efdd80bd58092569081681fabc6c73d5ddbfe6ff302d60d8609c7d0dd83008f6",
+  "c500-c1-confidence/engine-branch-stage": "873657a39c423dc3e28082f96fc7620a3c8d4e2f2350e81b9420997903e9c87f",
+  "c500-c1-confidence/engine-branch-stage-full": "afcdd1e9a214680f2a8028b848a2641e5670b3e4ef476e8cdef5529ddaf67208",
+  "c500-c1-confidence/engine-branch-stage-replay": "a788d835f0c0b578d8620b4a717a062e3ec1822c4f189e23aec3b91016529937",
+  "c500-c1-confidence/engine-branch-state": "56925fe56a51358291dd746c864fbca8b31f48c31b0c4fc9c7762b05e60aaf48",
+  "c500-c1-confidence/engine-path-meta": "eaecbb3f94d418e501f6bafec79ab6b72697d7708b30825edf969947d25af1ef",
+  "c500-c1-confidence/engine-trace": "501022e8af15d647461c3ec8a9b92b31424e8a8788d31dad5c9c93168deb10a4",
+  "c500-c1-goal/engine": "7d3f84c8e7213b79187d7a7a302e41ecc89aea943ca87c02d9a45390a8e31b3a",
+  "c500-c1-iteration-02/engine-wy-depth": "1b9e216eaf7474e4fe058348c6e48d309ff1788bf3348b71a774136909ef4919",
+  "c500-c1-iteration-03/engine-c1": "8e786551ae2998d161c412f5d9f9d9d481ab367bbb3308f03bd7d3eb5c625203",
+  "c500-c1-iteration-04/engine-norm": "e05a9a9cdd948ceab0412618b65c1d9b1386cdd91f6c13a7031713f08a8e3526",
+  "c500-c1-iteration-04/engine-norm-exact": "23e212ad47f65c9f9cd704f18c048a794d69de2f9eb6d48df8bbf4e07fa87598",
+  "c500-c1-iteration-07/engine": "7b84d42547b83ef23482db6a06b32f34d6168503c20a660ed9becf63e509ea0b",
+  "c500-c1-iteration-20261203/engine-context-split": "c8fb1548f503525e808725134b6369fc56df98e3639ef24f30bdeed4afb60cc7",
+  "c500-c1-iteration-20261203/engine-context-split-packed": "18cde5ae919adca43e44348a2da4e7e99e3acda3baf3702b9f466546ca0c4c2c",
+  "c500-c1-iteration-20261203/engine-packed-ancestors": "4d345e3423149eff767b5de72e9c2ca344fd0d33f5b0fc286cd416d075533f2c",
+  "c500-c1-iteration-20261203/engine-shared-ancestors": "86e8aa255d1dd1954346510e08ef13353a8afc4fb7eb599d0c4d41b8d666a20d",
+  "c500-c1-iteration-20261203/engine-split-attention": "ddc3e8ab2622f0c497450b5e2af8745fabb690ca2e82364e8c0d5b2c438ecd72"
+}

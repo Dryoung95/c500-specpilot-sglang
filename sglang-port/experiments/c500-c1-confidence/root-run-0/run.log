@@ -1,0 +1,6 @@
+ready (/data/specpilot-data/c500-c1-confidence/root-run-0/server.log)
+root-0 mmlu/all/test/1 0 12 [579, 4563]
+root-1 gsm8k/main/12 128 104 [1368, 24660]
+root-2 HumanEval/5 128 107 [11, 4222]
+root-3 HumanEval/7 0 43 [2830, 494]
+stopped pgid 1999693

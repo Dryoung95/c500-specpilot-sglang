@@ -1,0 +1,22 @@
+{
+  "server_vs_cpu": {
+    "different_elements": 52,
+    "max_abs_difference": 9.5367431640625e-07
+  },
+  "strided_slot_0": {
+    "different_elements": 132430,
+    "max_abs_difference": 0.019805908203125
+  },
+  "strided_slot_1": {
+    "different_elements": 0,
+    "max_abs_difference": 0.0
+  },
+  "contiguous_slot_0": {
+    "different_elements": 196520,
+    "max_abs_difference": 0.030332565307617188
+  },
+  "contiguous_slot_1": {
+    "different_elements": 196506,
+    "max_abs_difference": 0.03558349609375
+  }
+}

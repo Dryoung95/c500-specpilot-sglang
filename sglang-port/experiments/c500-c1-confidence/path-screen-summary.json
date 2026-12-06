@@ -1,0 +1,31 @@
+[
+  {
+    "run": "path-0",
+    "rounds": 389,
+    "seconds": 53.48615034110844,
+    "match": 18,
+    "differences": []
+  },
+  {
+    "run": "path-0.8",
+    "rounds": 384,
+    "seconds": 54.25667325616814,
+    "match": 16,
+    "differences": [
+      {
+        "id": "mmlu/all/test/8",
+        "offset": 0,
+        "position": 98,
+        "control": 471,
+        "candidate": 61
+      },
+      {
+        "id": "HumanEval/2",
+        "offset": 128,
+        "position": 20,
+        "control": 13,
+        "candidate": 413
+      }
+    ]
+  }
+]

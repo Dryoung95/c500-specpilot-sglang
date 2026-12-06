@@ -1,0 +1,425 @@
+--- a/python/sglang/srt/speculative/specpilot_d8_attn.py
++++ b/python/sglang/srt/speculative/specpilot_d8_attn.py
+@@ -21,9 +21,14 @@
+ import triton
+ import triton.language as tl
+ from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++from sglang.srt.utils import is_maca
+ 
+ 
+ _D8_ATTN = os.environ.get("SPECPILOT_D8_ATTN", "0") not in ("", "0")
++_C500_SPLIT_TREE_ATTN = os.environ.get("SPECPILOT_C500_SPLIT_TREE_ATTN") == "1"
++_C500_SPLIT_MIN_PROMPT = int(os.environ.get("SPECPILOT_C500_SPLIT_MIN_PROMPT", "0"))
++C500_TRITON_TREE_VARIANT = "c500_triton_tree"
++C500_SPLIT_TREE_VARIANT = "c500_split_tree"
+ _D8_ATTN_SPLITS = int(os.environ.get("SPECPILOT_D8_ATTN_SPLITS", "8") or 8)
+ _D8_ATTN_BM = int(os.environ.get("SPECPILOT_D8_ATTN_BM", "64") or 64)
+ _D8_ATTN_BN = int(os.environ.get("SPECPILOT_D8_ATTN_BN", "64") or 64)
+@@ -33,7 +38,15 @@
+ 
+ 
+ def enabled() -> bool:
+-    return _D8_ATTN
++    return _D8_ATTN or (_C500_SPLIT_TREE_ATTN and is_maca())
++
++
++def c500_context_routing_enabled() -> bool:
++    return _C500_SPLIT_TREE_ATTN and _C500_SPLIT_MIN_PROMPT > 0 and is_maca()
++
++
++def c500_split_for_prompt(prompt_tokens: int) -> bool:
++    return c500_context_routing_enabled() and prompt_tokens >= _C500_SPLIT_MIN_PROMPT
+ 
+ 
+ @triton.jit
+@@ -43,6 +56,7 @@
+     N: tl.constexpr, NP: tl.constexpr, G: tl.constexpr, HKV: tl.constexpr, D: tl.constexpr,
+     BM: tl.constexpr, BN: tl.constexpr, S: tl.constexpr, QB: tl.constexpr, PDL: tl.constexpr,
+     SFX_F32: tl.constexpr = True,
++    PACKED_TREE: tl.constexpr = False,
+ ):
+     if PDL:
+         gdc_launch_dependents()  # the combine kernel launches and loads the gate meanwhile
+@@ -82,18 +96,29 @@
+             acc = acc * alpha[:, None] + tl.dot(p.to(vb.dtype), vb)
+             m_i = m_new
+             kj = kn
+-    else:  # tree suffix: node slots + per-row ancestor-or-self mask from the suffix page table
++    else:
+         nn = tl.arange(0, NP)
+         nval = nn < N
+-        nlen = tl.minimum(tl.maximum(tl.load(slen_ptr + nn, mask=nval, other=1), 1), N)
+-        nslot = tl.load(st_ptr + nn * sst + (nlen - 1), mask=nval, other=-1)
++        if PACKED_TREE:
++            # Triton's target-verify metadata packs one row per node over the
++            # whole prefix plus suffix. The suffix columns are the tree mask.
++            L = tl.minimum(tl.maximum(tl.load(plen_ptr), 0), P_W)
++            nslot = tl.load(st_ptr + nn, mask=nval, other=-1)
++            valid = rvalid[:, None] & nval[None, :]
++            offset = tok[:, None] * (L + N) + L + nn[None, :]
++            vis = tl.load(slen_ptr + offset, mask=valid, other=0) != 0
++            # The graph capture's placeholder mask has no real tree.
++            vis = (vis | (tok[:, None] == nn[None, :])) & valid
++        else:
++            nlen = tl.minimum(tl.maximum(tl.load(slen_ptr + nn, mask=nval, other=1), 1), N)
++            nslot = tl.load(st_ptr + nn * sst + (nlen - 1), mask=nval, other=-1)
++            rlen = tl.minimum(tl.load(slen_ptr + tok, mask=rvalid, other=0), N)
++            vis = tl.zeros([BM, NP], tl.int1)
++            for kk in tl.static_range(N):
++                e = tl.load(st_ptr + tok * sst + kk, mask=rvalid & (kk < rlen), other=-2)
++                vis = vis | (e[:, None] == nslot[None, :])
++            vis = vis & nval[None, :]
+         nslot = tl.where(nval, tl.minimum(tl.maximum(nslot, 0), NSLOT - 1), -1)
+-        rlen = tl.minimum(tl.load(slen_ptr + tok, mask=rvalid, other=0), N)
+-        vis = tl.zeros([BM, NP], tl.int1)
+-        for kk in tl.static_range(N):
+-            e = tl.load(st_ptr + tok * sst + kk, mask=rvalid & (kk < rlen), other=-2)
+-            vis = vis | (e[:, None] == nslot[None, :])
+-        vis = vis & nval[None, :]
+         ns64 = tl.maximum(nslot, 0).to(tl.int64)
+         kb = tl.load(k_ptr + ns64[:, None] * sk_t + i_kv * sk_h + dd[None, :], mask=nval[:, None], other=0.0)
+         s = tl.dot(q, tl.trans(kb)) * qk_scale
+@@ -175,10 +200,14 @@
+ 
+ 
+ def tree_attention(q, k_cache, v_cache, page_table, prefix_len, sfx_table, sfx_len, gate, scale, n_nodes,
+-                   splits=None, bm=None, bn=None, num_warps=None, rb=None, pdl=True, sfx_f32=True):
++                   splits=None, bm=None, bn=None, num_warps=None, rb=None, pdl=True, sfx_f32=True,
++                   packed_tree=False):
+     """bs 1. q [N, HQ, D] (any token / head stride, unit dim stride); k/v_cache [slots, HKV, D]; page_table [P] int32
+     prefix slots (page size 1); prefix_len [1] int32; sfx_table [N, N] int32 suffix slots per row (valid first, the
+-    row's own slot last); sfx_len [N] int32; gate [N, HQ, D] view or None. Returns out [N, HQ * D] (gated)."""
++    row's own slot last); sfx_len [N] int32; gate [N, HQ, D] view or None.
++    With packed_tree, sfx_table is a flat [N] node slot vector and sfx_len is
++    the packed Triton verify mask [N * (prefix_len + N)].
++    Returns out [N, HQ * D] (gated)."""
+     S = splits or _D8_ATTN_SPLITS
+     BM = bm or _D8_ATTN_BM
+     BN = bn or _D8_ATTN_BN
+@@ -201,12 +230,13 @@
+         q.stride(0), q.stride(1), k_cache.stride(0), k_cache.stride(1), page_table.stride(-1), sfx_table.stride(0),
+         page_table.shape[-1], k_cache.shape[0],
+         N=N, NP=max(16, triton.next_power_of_2(N)), G=G, HKV=HKV, D=D, BM=BM, BN=BN, S=S, QB=QB, PDL=pdl, SFX_F32=sfx_f32,
+-        num_warps=nw, num_stages=2,
++        PACKED_TREE=packed_tree, num_warps=nw, num_stages=1 if packed_tree else 2,
+     )
+     kw = {"launch_pdl": True} if pdl else {}
+     _d8_tree_attn_combine_kernel[(triton.cdiv(N * G, RB), HKV)](
+         g, out, pacc, pml, g.stride(0), g.stride(1), out.stride(0),
+-        N=N, G=G, D=D, BM=BM, S=S, QB=QB, RB=RB, HAS_GATE=gate is not None, PDL=pdl, TRIGGER=_D8_TRIGGER, num_warps=4,
++        N=N, G=G, D=D, BM=BM, S=S, QB=QB, RB=RB, HAS_GATE=gate is not None, PDL=pdl,
++        TRIGGER=_D8_TRIGGER and pdl, num_warps=4,
+         **kw,
+     )
+     return out
+@@ -229,13 +259,60 @@
+     """SPECPILOT_D8_ATTN hook for Qwen3_5AttentionDecoderLayer.self_attention (tree target verify, batch 1): stores
+     the step's K/V like the FA3 backend, runs the tree attention (+ PDL combine/gate kernel) and returns the gated
+     output [T, HQ * D] (input of o_proj), or None to run the parent path."""
+-    if not _D8_ATTN or not forward_batch.forward_mode.is_target_verify():
++    if not enabled() or not forward_batch.forward_mode.is_target_verify():
+         return None
+     from sglang.srt.mem_cache.memory_pool import KVWriteLoc
+     from sglang.srt.model_executor.forward_context import get_attn_backend
+ 
+     backend = get_attn_backend()
+     fa = getattr(backend, "full_attn_backend", backend)
++    if _C500_SPLIT_TREE_ATTN and is_maca() and (
++        not c500_context_routing_enabled()
++        or getattr(forward_batch.spec_info, "c500_split_tree_attention", False)
++    ):
++        from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
++        from sglang.srt.speculative.specpilot_tree import tree_enabled
++
++        if isinstance(fa, TritonAttnBackend) and tree_enabled() and forward_batch.spec_algorithm.is_dflash():
++            md = fa.forward_metadata
++            N = int(forward_batch.spec_info.draft_token_num)
++            HQ, HKV, D = attn.tp_q_head_num, attn.tp_k_head_num, attn.head_dim
++            if (
++                forward_batch.batch_size != 1
++                or q.shape[0] != N
++                or not 1 < N <= 32
++                or fa.page_size != 1
++                or fa.dcp_size != 1
++                or fa.use_mla
++                or md.custom_mask is None
++                or md.out_cache_loc_full_physical is not None
++                or attn.logit_cap
++                or attn.is_cross_attention
++                or attn.head_dim != attn.v_head_dim
++                or attn.k_scale is not None
++                or attn.v_scale is not None
++                or (attn.sliding_window_size is not None and attn.sliding_window_size > -1)
++            ):
++                return None
++            key_cache, value_cache = fa.token_to_kv_pool.get_kv_buffer(attn.layer_id)
++            if key_cache.dtype != torch.bfloat16 or q.dtype != torch.bfloat16:
++                return None
++            loc = forward_batch.out_cache_loc
++            fa._set_kv_buffer(
++                forward_batch,
++                attn,
++                KVWriteLoc(loc, md.swa_out_cache_loc),
++                k.view(N, HKV, D),
++                v.view(N, HKV, D),
++            )
++            _why(f"C500 Triton split tree active: N={N} HQ={HQ} HKV={HKV} D={D}")
++            return tree_attention(
++                q.view(N, HQ, D), key_cache, value_cache, md.kv_indices, md.kv_indptr[1:2],
++                loc, md.custom_mask, gate.view(N, HQ, D) if gate is not None else None,
++                attn.scaling, N, bm=32, bn=32, num_warps=4, pdl=False, packed_tree=True,
++            )
++    if not _D8_ATTN:
++        return None
+     expand = getattr(fa, "forward_metadata_spec_decode_expand", None)
+     md = getattr(fa, "forward_metadata", None)
+     if expand is None or md is None:
+--- a/python/sglang/srt/speculative/dflash_info.py
++++ b/python/sglang/srt/speculative/dflash_info.py
+@@ -54,6 +54,7 @@
+     retrieve_next_token: Optional[torch.Tensor] = None
+     retrieve_next_sibling: Optional[torch.Tensor] = None
+     tree_mask: Optional[torch.Tensor] = None
++    c500_split_tree_attention: bool = False
+ 
+     def __post_init__(self):
+         super().__init__(spec_input_type=SpecInputType.DFLASH_VERIFY)
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -59,6 +59,7 @@
+ from sglang.srt.speculative import specpilot_d4_tailskip as _d4_tail  # SPECPILOT_D4_TAILSKIP
+ from sglang.srt.speculative import specpilot_d2g as _d2g  # SPECPILOT_D2G_QGATE
+ from sglang.srt.speculative import specpilot_d7_accept as _d7_accept  # SPECPILOT_D7
++from sglang.srt.speculative import specpilot_d8_attn as _d8_attn
+ 
+ _D7_ACCEPT = _d7_accept.read_d7_accept_knob()  # SPECPILOT_D7: fast tree accept (read once)
+ from sglang.srt.speculative.dflash_info import DFlashVerifyInput
+@@ -2889,6 +2890,9 @@
+                 retrieve_next_token=tree_step["next_token"],
+                 retrieve_next_sibling=tree_step["next_sibling"],
+                 tree_mask=tree_step["mask"],
++                c500_split_tree_attention=(
++                    bs == 1 and _d8_attn.c500_split_for_prompt(len(batch.reqs[0].origin_input_ids))
++                ),
+             )
+         else:
+             verify_input = DFlashVerifyInput(
+--- a/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
++++ b/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
+@@ -114,6 +114,7 @@
+     get_spec,
+ )
+ from sglang.srt.speculative.ragged_verify import resolve_ragged_verify_layout
++from sglang.srt.speculative import specpilot_d8_attn as _d8_attn
+ from sglang.srt.utils import (
+     empty_context,
+     get_available_gpu_memory,
+@@ -586,6 +587,10 @@
+             from sglang.srt.speculative import specpilot_d8_tlv as _d8r_tlv
+ 
+             return _d8r_tlv.VARIANT_Q if _d8r_tlv.q_active() else _d8r_tlv.VARIANT_EXACT
++        if self._c500_context_attn_variants():
++            if getattr(forward_batch.spec_info, "c500_split_tree_attention", False):
++                return _d8_attn.C500_SPLIT_TREE_VARIANT
++            return _d8_attn.C500_TRITON_TREE_VARIANT
+         if not self.record_nolora_graph:
+             return None
+         if forward_batch.lora_ids is not None and any(
+@@ -594,6 +599,16 @@
+             return "lora"
+         return "nolora"
+ 
++    def _c500_context_attn_variants(self) -> bool:
++        return (
++            _d8_attn.c500_context_routing_enabled()
++            and not self.model_runner.is_draft_worker
++            and self.model_runner.spec_algorithm.is_dflash()
++            and self.max_bs == 1
++            and not self.record_nolora_graph
++            and not self.ragged_verify_mode
++        )
++
+     @staticmethod
+     def _forward_is_dp_local(model_runner) -> bool:
+         """The DSpark dense draft runs attn-TP-local (draft_tp_context): each
+@@ -1111,6 +1126,11 @@
+             from sglang.srt.speculative import specpilot_d8_tlv as _d8r_tlv
+ 
+             lora_variants = [(_d8r_tlv.VARIANT_EXACT, None), (_d8r_tlv.VARIANT_Q, None)]
++        elif self._c500_context_attn_variants():
++            lora_variants = [
++                (_d8_attn.C500_TRITON_TREE_VARIANT, None),
++                (_d8_attn.C500_SPLIT_TREE_VARIANT, None),
++            ]
+         variants = self.attention_graph_variants
+         attention_variants = (
+             variants.capture_labels if variants is not None else (None,)
+@@ -1165,6 +1185,8 @@
+         forward_batch, attn_backend, pp_proxy_tensors = self.capture_prepare(
+             bs, stream_idx=stream_idx, num_tokens=num_tokens
+         )
++        if variant_label == _d8_attn.C500_SPLIT_TREE_VARIANT:
++            forward_batch.spec_info.c500_split_tree_attention = True
+ 
+         # All setup hooks below read get_attn_backend() (TboForwardBatchPreparer,
+         # DeepEP adapter, …) so they must run inside the same ForwardContext
+--- a/python/sglang/srt/speculative/specpilot_tree_gdn.py
++++ b/python/sglang/srt/speculative/specpilot_tree_gdn.py
+@@ -11,6 +11,7 @@
+ 
+ import os
+ 
++import torch
+ import triton
+ import triton.language as tl
+ from sglang.kernels.triton_pdl import gdc_launch_dependents
+@@ -20,6 +21,7 @@
+ # SPECPILOT_K: tree-WY verify (SPECPILOT_K_GDN_WY=1) and commit launch width (SPECPILOT_K_COMMIT_BV); read once at import.
+ _K_GDN_WY = os.environ.get("SPECPILOT_K_GDN_WY", "0") not in ("", "0")
+ _K_COMMIT_BV = int(os.environ.get("SPECPILOT_K_COMMIT_BV", "32"))
++_REUSE_WY_ANCESTORS = os.environ.get("SPECPILOT_C500_REUSE_WY_ANCESTORS") == "1"
+ # SPECPILOT_X4: WY launch (V block width, warps) for wide trees; 0/unset = parent launch (64, 8).
+ _X4_WY_BV = int(os.environ.get("SPECPILOT_X4_WY_BV", "0") or 0)
+ _X4_WY_WARPS = int(os.environ.get("SPECPILOT_X4_WY_WARPS", "0") or 0)
+@@ -132,6 +134,43 @@
+ 
+ 
+ @triton.jit
++def _strict_ancestor_matrix(parent_ptr, row, tt, valid, N: tl.constexpr, MAXD: tl.constexpr):
++    par = tl.load(parent_ptr + row * N + tt, mask=valid, other=-1).to(tl.int32)
++    par = tl.where(tt == 0, -1, par)
++    cur = tl.where(valid, par, -1)
++    anc = tt[:, None] < 0
++    for _ in tl.static_range(MAXD):
++        anc = anc | ((tt[None, :] == cur[:, None]) & (cur[:, None] >= 0))
++        nxt = tl.sum(tl.where(tt[None, :] == cur[:, None], par[None, :], 0), 1)
++        cur = tl.where(cur > 0, nxt, -1)
++    return anc
++
++
++@triton.jit
++def _materialize_wy_ancestors(parent_ptr, ancestor_ptr, N: tl.constexpr, NP: tl.constexpr):
++    row = tl.program_id(0)
++    tt = tl.arange(0, NP)
++    valid = tt < N
++    anc = _strict_ancestor_matrix(parent_ptr, row, tt, valid, N, N - 1)
++    bits = tl.sum(tl.where(anc, 1 << tt[None, :], 0), 1)
++    tl.store(ancestor_ptr + row * N + tt, bits, mask=valid)
++
++
++def reuse_wy_ancestors(batch_size: int, n_nodes: int) -> bool:
++    return _REUSE_WY_ANCESTORS and _K_GDN_WY and batch_size == 1 and n_nodes <= 32 and is_maca()
++
++
++def build_wy_ancestors(parents: torch.Tensor) -> torch.Tensor:
++    """Build each node's strict ancestor bitset once on the verify stream."""
++    bs, n = parents.shape
++    ancestors = parents.new_empty((bs, n), dtype=torch.int32)
++    _materialize_wy_ancestors[(bs,)](
++        parents, ancestors, N=n, NP=max(16, triton.next_power_of_2(n)), num_warps=4,
++    )
++    return ancestors
++
++
++@triton.jit
+ def _gdn_tree_wy_kernel(
+     A_log,
+     a,
+@@ -145,6 +184,7 @@
+     h0_indices,
+     stride_h0,
+     parent_ptr,  # [bs, N] int32 parent node (root entry ignored); parents precede children (topological order)
++    ancestor_ptr,  # [bs, N] int32 strict ancestor bits or unused
+     row_ptr,  # [bs] int32 scratch row
+     kn_out,  # [rows, N, H, K] fp32
+     v_out,  # [rows, N, HV, V] v dtype
+@@ -169,6 +209,7 @@
+     MAXD: tl.constexpr,  # SPECPILOT_X4: max tree depth (<= N - 1); bounds the ancestor walk and the X^16 factor
+     FP32_DOT_PRECISION: tl.constexpr,
+     D2_EARLY: tl.constexpr = False,
++    REUSE_ANCESTORS: tl.constexpr = False,
+ ):
+     if D2_EARLY:  # SPECPILOT_D2: let the gated norm (and through it out_proj's weight pre-staging) launch now
+         gdc_launch_dependents()
+@@ -183,15 +224,11 @@
+     i_h = i_hv // (HV // H)
+     tt = tl.arange(0, NP)
+     valid = tt < N
+-    par = tl.load(parent_ptr + i_n * N + tt, mask=valid, other=-1).to(tl.int32)
+-    par = tl.where(tt == 0, -1, par)
+-    # ancestor matrix by walking parent pointers (<= N-1 hops)
+-    cur = tl.where(valid, par, -1)
+-    anc = tt[:, None] < 0  # all False
+-    for _ in tl.static_range(MAXD):
+-        anc = anc | ((tt[None, :] == cur[:, None]) & (cur[:, None] >= 0))
+-        nxt = tl.sum(tl.where(tt[None, :] == cur[:, None], par[None, :], 0), 1)
+-        cur = tl.where(cur > 0, nxt, -1)
++    if REUSE_ANCESTORS:
++        bits = tl.load(ancestor_ptr + i_n * N + tt, mask=valid, other=0)
++        anc = ((bits[:, None] >> tt[None, :]) & 1) != 0
++    else:
++        anc = _strict_ancestor_matrix(parent_ptr, i_n, tt, valid, N, MAXD)
+     eye = tt[:, None] == tt[None, :]
+     anc_eq = anc | (eye & valid[:, None])
+ 
+@@ -300,6 +337,7 @@
+     g_buf,
+     beta_buf,
+     n_nodes: int,
++    ancestors=None,
+     softplus_beta: float = 1.0,
+     softplus_threshold: float = 20.0,
+     scale=None,
+@@ -324,11 +362,12 @@
+         BVW = min(triton.next_power_of_2(V), bvw)
+         _gdn_tree_wy_kernel[(triton.cdiv(V, BVW), bs, HV)](
+             A_log, a, dt_bias, q, k, v, b, o, ssm_states, cache_indices, ssm_states.stride(0), parents,
++            ancestors if ancestors is not None else parents,
+             scratch_rows, kn_buf, v_buf, g_buf, beta_buf, scale, softplus_beta, softplus_threshold,
+             q.stride(1), k.stride(1), v.stride(1), a.stride(-2), b.stride(-2),
+             N=N, NP=max(16, triton.next_power_of_2(N)), H=H, HV=HV, K=K, V=V, BK=BK, BV=BVW,
+             MAXD=_x4_max_depth(N), FP32_DOT_PRECISION="ieee" if is_maca() else "tf32x3",
+-            num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY,
++            num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY, REUSE_ANCESTORS=ancestors is not None,
+         )
+         return o
+     _gdn_tree_paths_kernel[(NV, bs * N, HV)](
+--- a/python/sglang/srt/layers/attention/mamba/mamba2_metadata.py
++++ b/python/sglang/srt/layers/attention/mamba/mamba2_metadata.py
+@@ -49,6 +49,7 @@
+     retrieve_next_token: Optional[torch.Tensor] = None
+     retrieve_next_sibling: Optional[torch.Tensor] = None
+     retrieve_parent_token: Optional[torch.Tensor] = None
++    specpilot_wy_ancestors: Optional[torch.Tensor] = None
+     # For prefill radix cache
+     track_conv_indices: Optional[torch.Tensor] = None
+     track_ssm_h_src: Optional[torch.Tensor] = None
+--- a/python/sglang/srt/layers/attention/linear/gdn_backend.py
++++ b/python/sglang/srt/layers/attention/linear/gdn_backend.py
+@@ -1004,11 +1004,18 @@
+             if getattr(mamba_cache_params, "specpilot_tree_kn", None) is not None:
+                 # SPECPILOT_TREE_GDN=paths: snapshot-free path-parallel tree verify.
+                 from sglang.srt.speculative.specpilot_tree_gdn import (
++                    build_wy_ancestors,
+                     gdn_tree_paths_verify,
++                    reuse_wy_ancestors,
+                 )
+ 
+                 draft_token_num = forward_batch.spec_info.draft_token_num
+                 bs_v = seq_len // draft_token_num
++                if retrieve_parent_token is not None and reuse_wy_ancestors(bs_v, draft_token_num):
++                    if self.req_to_token_pool.mamba_map[layer.layer_id] == 0:
++                        # Conv just populated the parents for this verify. Capture the
++                        # same build even when warmup reused the metadata object.
++                        forward_metadata.specpilot_wy_ancestors = build_wy_ancestors(retrieve_parent_token)
+                 core_attn_out = gdn_tree_paths_verify(
+                     A_log=layer.A_log,
+                     a=a,
+@@ -1026,6 +1033,7 @@
+                     g_buf=mamba_cache_params.specpilot_tree_g,
+                     beta_buf=mamba_cache_params.specpilot_tree_beta,
+                     n_nodes=draft_token_num,
++                    ancestors=forward_metadata.specpilot_wy_ancestors,
+                 )
+             elif use_replayssm_fold:
+                 core_attn_out = self._replayssm_fold_target_verify(

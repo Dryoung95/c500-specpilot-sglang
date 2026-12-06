@@ -1,0 +1,62 @@
+ready (/data/specpilot-data/c500-c1-iteration-02/conv/server.log)
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+mmlu/all/test/0 306 True 3.32
+mmlu/all/test/1 551 True 5.48
+mmlu/all/test/2 589 True 5.41
+mmlu/all/test/3 519 True 6.62
+mmlu/all/test/4 418 True 4.16
+mmlu/all/test/5 549 True 6.37
+mmlu/all/test/6 375 True 4.55
+mmlu/all/test/7 457 False 6.03
+mmlu/all/test/8 813 True 10.19
+mmlu/all/test/9 209 True 2.48
+mmlu/all/test/10 864 True 12.32
+mmlu/all/test/11 303 True 3.2
+mmlu/all/test/12 368 True 4.45
+mmlu/all/test/13 436 True 5.07
+mmlu/all/test/14 758 True 9.99
+mmlu/all/test/15 360 True 4.33
+mmlu/all/test/16 79 True 1.01
+mmlu/all/test/17 177 True 1.77
+mmlu/all/test/18 161 True 2.23
+mmlu/all/test/19 378 True 4.88
+gsm8k/main/0 89 True 1.28
+gsm8k/main/1 61 True 0.93
+gsm8k/main/2 1045 True 11.76
+gsm8k/main/3 63 True 1.02
+gsm8k/main/4 264 True 2.8
+gsm8k/main/5 331 True 3.2
+gsm8k/main/6 137 True 1.34
+gsm8k/main/7 409 True 3.58
+gsm8k/main/8 606 True 6.31
+gsm8k/main/9 205 True 1.91
+gsm8k/main/10 273 True 2.67
+gsm8k/main/11 190 True 1.56
+gsm8k/main/12 1312 False 19.43
+gsm8k/main/13 388 True 3.3
+gsm8k/main/14 120 False 1.48
+gsm8k/main/15 283 True 3.14
+gsm8k/main/16 2048 False 31.35
+gsm8k/main/17 169 True 2.01
+gsm8k/main/18 70 True 1.06
+gsm8k/main/19 289 True 3.03
+HumanEval/0 452 None 4.96
+HumanEval/1 771 None 9.45
+HumanEval/2 2048 None 31.22
+HumanEval/3 246 None 2.3
+HumanEval/4 305 None 2.75
+HumanEval/5 420 None 4.39
+HumanEval/6 473 None 5.37
+HumanEval/7 255 None 2.16
+HumanEval/8 328 None 2.96
+HumanEval/9 348 None 3.52
+10 / 10
+[]
+{"input": 512, "round": 1, "tok_s": 77.16206143761424, "ttft_p50_s": 0.33657559799030423, "tpot_p50_ms": 12.359664566796638}
+{"input": 512, "round": 2, "tok_s": 77.17595463480187, "ttft_p50_s": 0.33633416204247624, "tpot_p50_ms": 12.360621336847544}
+{"input": 512, "round": 3, "tok_s": 77.18714379584702, "ttft_p50_s": 0.33647435798775405, "tpot_p50_ms": 12.357781648946306}
+{"input": 4096, "round": 1, "tok_s": 35.279586818580924, "ttft_p50_s": 3.7236154545098543, "tpot_p50_ms": 12.24748603497431}
+{"input": 4096, "round": 2, "tok_s": 35.3330639757604, "ttft_p50_s": 3.7169697789940983, "tpot_p50_ms": 12.24091254110795}
+{"input": 4096, "round": 3, "tok_s": 35.31741698443262, "ttft_p50_s": 3.718276620609686, "tpot_p50_ms": 12.252848672534466}
+stopped pgid 1827135

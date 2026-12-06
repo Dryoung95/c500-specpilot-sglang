@@ -21,15 +21,7 @@ _is_npu = is_npu()
 _is_xpu = is_xpu()
 _is_mps = is_mps()
 if _is_cuda or _is_hip:
-    from sgl_kernel.kvcacheio import (
-        transfer_kv_all_layer_direct_lf_pf,
-        transfer_kv_all_layer_mla,
-        transfer_kv_all_layer_mla_lf_pf,
-        transfer_kv_direct,
-        transfer_kv_per_layer_direct_pf_lf,
-        transfer_kv_per_layer_mla,
-        transfer_kv_per_layer_mla_pf_lf,
-    )
+    from sgl_kernel import kvcacheio
 
 if _is_npu:
     from sgl_kernel_npu.kvcacheio import TransferDirection, transfer_kv_dim_exchange
@@ -444,7 +436,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
         host_rows = self._to_page_indices(host_indices)
         device_rows = self._to_page_indices(device_indices)
         if io_backend == "kernel" and self.layout == "layer_first":
-            transfer_kv_all_layer_mla(
+            kvcacheio.transfer_kv_all_layer_mla(
                 src_layers=self.device_ptrs,
                 dst_layers=self.data_ptrs,
                 src_indices=device_rows,
@@ -464,7 +456,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
                     element_size=self.item_bytes,
                 )
             else:
-                transfer_kv_all_layer_mla_lf_pf(
+                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
                     src_layers=self.device_ptrs,
                     dst=self.kv_buffer,
                     src_indices=device_rows,
@@ -474,7 +466,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
                     num_layers=self.layer_num,
                 )
         elif io_backend == "direct" and self.layout == "layer_first":
-            transfer_kv_direct(
+            kvcacheio.transfer_kv_direct(
                 src_layers=self.device_buffers,
                 dst_layers=self.data_refs,
                 src_indices=device_rows,
@@ -482,7 +474,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
                 page_size=1,
             )
         elif io_backend == "direct" and self.layout == "page_first_direct":
-            transfer_kv_all_layer_direct_lf_pf(
+            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                 src_ptrs=self.device_buffers,
                 dst_ptrs=[self.kv_buffer],
                 src_indices=device_rows,
@@ -552,7 +544,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
         device_rows = self._to_page_indices(device_indices)
 
         if io_backend == "kernel" and self.layout == "layer_first":
-            transfer_kv_per_layer_mla(
+            kvcacheio.transfer_kv_per_layer_mla(
                 src=self.data_refs[layer_id],
                 dst=self.device_buffers[layer_id],
                 src_indices=host_rows,
@@ -560,7 +552,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
                 item_size=self.item_bytes,
             )
         elif io_backend == "kernel" and self.layout == "page_first":
-            transfer_kv_per_layer_mla_pf_lf(
+            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
                 src=self.kv_buffer,
                 dst=self.device_buffers[layer_id],
                 src_indices=host_rows,
@@ -570,7 +562,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
                 src_layout_dim=self.layer_num * self.item_bytes,
             )
         elif io_backend == "direct" and self.layout == "layer_first":
-            transfer_kv_direct(
+            kvcacheio.transfer_kv_direct(
                 src_layers=[self.data_refs[layer_id]],
                 dst_layers=[self.device_buffers[layer_id]],
                 src_indices=host_rows,
@@ -578,7 +570,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
                 page_size=1,
             )
         elif io_backend == "direct" and self.layout == "page_first_direct":
-            transfer_kv_per_layer_direct_pf_lf(
+            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                 src_ptrs=[self.kv_buffer],
                 dst_ptrs=[self.device_buffers[layer_id]],
                 src_indices=host_rows,
@@ -926,7 +918,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
         device_rows = self._to_page_indices(device_indices)
         if io_backend == "kernel" and self.layout == "layer_first":
             assert self.data_ptrs is not None
-            transfer_kv_all_layer_mla(
+            kvcacheio.transfer_kv_all_layer_mla(
                 src_layers=self.device_ptrs,
                 dst_layers=self.data_ptrs,
                 src_indices=device_rows,
@@ -946,7 +938,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
                     element_size=self.state_page_bytes,
                 )
             else:
-                transfer_kv_all_layer_mla_lf_pf(
+                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
                     src_layers=self.device_ptrs,
                     dst=self.kv_buffer,
                     src_indices=device_rows,
@@ -956,7 +948,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
                     num_layers=self.layer_num,
                 )
         elif io_backend == "direct" and self.layout == "layer_first":
-            transfer_kv_direct(
+            kvcacheio.transfer_kv_direct(
                 src_layers=self.device_page_views,
                 dst_layers=self.data_refs,
                 src_indices=device_rows,
@@ -964,7 +956,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
                 page_size=1,
             )
         elif io_backend == "direct" and self.layout == "page_first_direct":
-            transfer_kv_all_layer_direct_lf_pf(
+            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
                 src_ptrs=self.device_page_views,
                 dst_ptrs=[self.kv_buffer],
                 src_indices=device_rows,
@@ -1021,7 +1013,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
         host_rows = self._to_page_indices(host_indices)
         device_rows = self._to_page_indices(device_indices)
         if io_backend == "kernel" and self.layout == "layer_first":
-            transfer_kv_per_layer_mla(
+            kvcacheio.transfer_kv_per_layer_mla(
                 src=self.data_refs[layer_id],
                 dst=self.device_page_views[layer_id],
                 src_indices=host_rows,
@@ -1029,7 +1021,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
                 item_size=self.state_page_bytes,
             )
         elif io_backend == "kernel" and self.layout == "page_first":
-            transfer_kv_per_layer_mla_pf_lf(
+            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
                 src=self.kv_buffer,
                 dst=self.device_page_views[layer_id],
                 src_indices=host_rows,
@@ -1039,7 +1031,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
                 src_layout_dim=self.layer_num * self.state_page_bytes,
             )
         elif io_backend == "direct" and self.layout == "layer_first":
-            transfer_kv_direct(
+            kvcacheio.transfer_kv_direct(
                 src_layers=[self.data_refs[layer_id]],
                 dst_layers=[self.device_page_views[layer_id]],
                 src_indices=host_rows,
@@ -1047,7 +1039,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
                 page_size=1,
             )
         elif io_backend == "direct" and self.layout == "page_first_direct":
-            transfer_kv_per_layer_direct_pf_lf(
+            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
                 src_ptrs=[self.kv_buffer],
                 dst_ptrs=[self.device_page_views[layer_id]],
                 src_indices=host_rows,

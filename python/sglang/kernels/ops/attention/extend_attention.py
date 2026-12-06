@@ -32,6 +32,7 @@ from sglang.srt.utils import (
     is_gfx95_supported,
     is_gfx1250_supported,
     is_hip,
+    is_maca,
 )
 
 _is_cuda = is_cuda()
@@ -79,7 +80,11 @@ def _get_block_sizes_for_extend_attention(Lq: int, Lv: int):
     BLOCK_DV = triton.next_power_of_2(Lv)
 
     # Determine BLOCK_M, BLOCK_N, and num_warps based on hardware
-    if _is_hip:
+    if is_maca():
+        # C500 exposes 64 KiB of shared memory per workgroup.
+        BLOCK_M, BLOCK_N = (32, 32)
+        num_warps = 4
+    elif _is_hip:
         if _is_gfx95 and _is_triton_ge_37 and Lq == 576 and Lv == 512:
             # Triton 3.7's N64 codegen reaches 512 VGPRs and spills 472 bytes
             # of scratch on gfx950. N32 keeps BLOCK_M/launch work unchanged,

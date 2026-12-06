@@ -5,6 +5,8 @@ from __future__ import annotations
 import torch
 import triton
 import triton.language as tl
+from sglang.kernels.triton_pdl import gdc_launch_dependents
+
 
 # SPECPILOT_D2: SPECPILOT_D2_EARLY bitmask (1 add-norm, 2 gated norm, 4 WY, 8 attention)
 _D2_EARLY = bool(int(__import__("os").environ.get("SPECPILOT_D2_EARLY", "0").strip() or 0) & 8)
@@ -64,7 +66,7 @@ def _fused_suffix_attention_merge_kernel(
     D2_EARLY: tl.constexpr = False,
 ):
     if D2_EARLY:  # SPECPILOT_D2: let the gate (and through it o_proj's weight pre-staging) launch now
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
     token = tl.program_id(0)
     q_head = tl.program_id(1)
     kv_head = q_head // (NUM_Q_HEADS // NUM_KV_HEADS)

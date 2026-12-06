@@ -1,0 +1,19 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+{"shape": "lm_head", "config": [1, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "lm_head", "config": [1, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "lm_head", "config": [1, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "lm_head", "config": [1, 2, 2, 2], "baseline_ms": 1.7120319604873657, "ms": 2.053431987762451, "speedup": 0.833741740992797, "different": 2635, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [1, 4, 1, 1], "baseline_ms": 1.7120319604873657, "ms": 1.8473039865493774, "speedup": 0.926773272267609, "different": 2635, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [1, 4, 1, 2], "baseline_ms": 1.7120319604873657, "ms": 1.8607120513916016, "speedup": 0.920095056732158, "different": 2635, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [1, 4, 2, 1], "baseline_ms": 1.7120319604873657, "ms": 1.7679840326309204, "speedup": 0.9683526145537112, "different": 2635, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [1, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "lm_head", "config": [2, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "lm_head", "config": [2, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "lm_head", "config": [2, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "lm_head", "config": [2, 2, 2, 2], "baseline_ms": 1.7120319604873657, "ms": 2.061095952987671, "speedup": 0.8306415613526784, "different": 10898, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [2, 4, 1, 1], "baseline_ms": 1.7120319604873657, "ms": 1.8560320138931274, "speedup": 0.9224151025802008, "different": 10898, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [2, 4, 1, 2], "baseline_ms": 1.7120319604873657, "ms": 1.8766160011291504, "speedup": 0.9122974329629742, "different": 10898, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [2, 4, 2, 1], "baseline_ms": 1.7120319604873657, "ms": 1.5851279497146606, "speedup": 1.08005915913321, "different": 10898, "elements": 7946240, "max_abs": 0.001953125}
+{"shape": "lm_head", "config": [2, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+BEST {"shape": "lm_head", "config": [2, 4, 2, 1], "baseline_ms": 1.7120319604873657, "ms": 1.5851279497146606, "speedup": 1.08005915913321, "different": 10898, "elements": 7946240, "max_abs": 0.001953125}

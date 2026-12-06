@@ -1554,9 +1554,12 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
 
             # Avoid enabling custom-mask modes during graph capture for backends that
             # can express DFLASH verify via their built-in causal path.
-            _, build_custom_mask = resolve_dflash_verify_mask_policy(
+            from sglang.srt.speculative.specpilot_tree import tree_enabled
+
+            backend_name, build_custom_mask = resolve_dflash_verify_mask_policy(
                 self.model_runner.attn_backend
             )
+            build_custom_mask |= tree_enabled() and backend_name == "TritonAttnBackend"
             spec_info = DFlashVerifyInput(
                 draft_token=None,
                 positions=None,

@@ -57,8 +57,6 @@ _is_musa = is_musa()
 
 
 if _is_cuda:
-    from sgl_kernel import moe_sum_reduce
-
     from sglang.kernels.ops.activation.activation import gelu_and_mul, silu_and_mul
 elif _is_cpu and _is_cpu_amx_available:
     pass
@@ -900,7 +898,9 @@ def _fused_moe_kernel_sequence(
                         routed_scaling_factor,
                     )
             else:
-                moe_sum_reduce(
+                from sgl_kernel import moe_sum_reduce as cuda_moe_sum_reduce
+
+                cuda_moe_sum_reduce(
                     intermediate_cache3.view(*intermediate_cache3.shape),
                     out_hidden_states,
                     routed_scaling_factor,

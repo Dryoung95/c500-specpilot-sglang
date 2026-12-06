@@ -10,6 +10,7 @@ import triton
 import triton.language as tl
 
 from sglang.srt.layers.deep_gemm_wrapper.configurer import ENABLE_JIT_DEEPGEMM
+from sglang.srt.utils import is_maca
 from sglang.srt.utils import is_npu
 from sglang.srt.utils.common import (
     calc_diff,
@@ -110,7 +111,7 @@ def matmul_kernel_persistent(
     offs_k_for_mask = tl.arange(0, BLOCK_SIZE_K)
     num_pid_in_group = GROUP_SIZE_M * num_pid_n
 
-    for tile_id in tl.range(start_pid, num_tiles, NUM_SMS, flatten=True):
+    for tile_id in tl.range(start_pid, num_tiles, NUM_SMS):
         pid_m, pid_n = _compute_pid(
             tile_id, num_pid_in_group, num_pid_m, GROUP_SIZE_M, NUM_SMS
         )
@@ -224,6 +225,16 @@ def _matmul_persistent_triton(
             "num_warps": 8,
         },
     }
+    if is_maca():
+        # C500 provides 64 KiB of shared memory per workgroup.
+        configs[a.dtype] = dict(
+            BLOCK_SIZE_M=32,
+            BLOCK_SIZE_N=64,
+            BLOCK_SIZE_K=32,
+            GROUP_SIZE_M=8,
+            num_stages=1,
+            num_warps=4,
+        )
     # print(a.device, b.device, c.device)
     matmul_kernel_persistent[grid](
         a,
@@ -666,7 +677,7 @@ def bmm_kernel_persistent(
     num_pid_in_group = GROUP_SIZE_M * num_pid_n
 
     # Process tiles in a deterministic order: batch-major ordering
-    for tile_id in tl.range(start_pid, num_tiles_total, NUM_SMS, flatten=True):
+    for tile_id in tl.range(start_pid, num_tiles_total, NUM_SMS):
         # Decompose tile_id into batch and within-batch tile
         batch_idx = tile_id // num_tiles_per_batch
         tile_in_batch = tile_id % num_tiles_per_batch

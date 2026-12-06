@@ -1,0 +1,2 @@
+{"input_length": 512, "traced_rounds": 119, "verify_share_of_instrumented_stages": 0.893559429282909, "draft_median_ms": 7.905, "verify_median_ms": 75.169, "accept_median_ms": 0.375, "commit_median_ms": 0.618}
+{"input_length": 4096, "traced_rounds": 87, "verify_share_of_instrumented_stages": 0.9225316358738019, "draft_median_ms": 10.326, "verify_median_ms": 147.812, "accept_median_ms": 0.375, "commit_median_ms": 0.685}

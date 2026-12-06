@@ -1,0 +1,19 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/lib/python3.10/site-packages/torchvision/datapoints/__init__.py:12: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+/opt/conda/lib/python3.10/site-packages/torchvision/transforms/v2/__init__.py:54: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+{"width": 16, "kind": "chain", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 16, "kind": "star", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 16, "kind": "random", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 16, "verify_old_us": 103.72096061706543, "verify_new_us": 84.96640205383301, "one_time_mask_us": 28.349440097808838}
+{"width": 24, "kind": "chain", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 24, "kind": "star", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 24, "kind": "random", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 24, "verify_old_us": 192.79359817504883, "verify_new_us": 157.29151725769043, "one_time_mask_us": 44.85119819641113}
+{"width": 32, "kind": "chain", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 32, "kind": "star", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 32, "kind": "random", "equal_output": true, "equal_commit_inputs": true, "equal_committed_state": true, "differing_values": 0, "max_abs": 0.0}
+{"width": 32, "verify_old_us": 196.01919174194336, "verify_new_us": 137.49247550964355, "one_time_mask_us": 58.74688148498535}
+9/9 match for masks, BF16 outputs, commit inputs, and FP32 committed states

@@ -1,0 +1,38 @@
+mx-smi  version: 2.2.8
+
+=================== MetaX System Management Interface Log ===================
+Timestamp                                         : Fri Nov 20 17:48:43 2026
+
+Attached GPUs                                     : 1
++---------------------------------------------------------------------------------+
+| MX-SMI 2.2.8                        Kernel Mode Driver Version: 3.8.30          |
+| MACA Version: 3.1.0.14              BIOS Version: 1.33.5.0                      |
+|------------------------------------+---------------------+----------------------+
+| GPU     NAME         Persistence-M | Bus-id              | GPU-Util      sGPU-M |
+| Temp    Pwr:Usage/Cap         Perf | Memory-Usage        | GPU-State            |
+|====================================+=====================+======================|
+| 0       MetaX C500             Off | 0000:0e:00.0        | 0%            Native |
+| 33C     45W / 350W              P0 | 826/65536 MiB       | Available            |
++------------------------------------+---------------------+----------------------+
+
++---------------------------------------------------------------------------------+
+| Process:                                                                        |
+|  GPU                    PID         Process Name                 GPU Memory     |
+|                                                                  Usage(MiB)     |
+|=================================================================================|
+|  no process found                                                               |
++---------------------------------------------------------------------------------+
+
+End of Log
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/bin/python 3.10.10 | packaged by conda-forge | (main, Mar 24 2023, 20:08:06) [GCC 11.3.0]
+torch 2.6.0+metax3.1.0.4
+triton 3.0.0+metax3.1.0.4
+sglang 0.4.8+maca3.1.0.8
+sgl-kernel 0.2.0+maca3.1.0.8
+/opt/conda/lib/python3.10/site-packages/sgl_kernel/__init__.py
+MetaX C500 (66753609728, 68316823552)
+BF16 matmul 64.0 peak allocated 67125248
+shards 18 missing []
+e823e888ae179eb3be02c1a48899c4f828371376

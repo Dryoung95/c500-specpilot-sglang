@@ -1,0 +1,19 @@
+{
+  "tile": [
+    16,
+    16,
+    4,
+    10
+  ],
+  "geomean_latency_ratio": 0.8423415824515427,
+  "ms": {
+    "layer0_mlp_gate_up": 1.4169856071472169,
+    "layer2_mlp_gate_up": 1.4172160148620605,
+    "layer28_mlp_gate_up": 1.420518398284912
+  },
+  "reference_ms": {
+    "layer0_mlp_gate_up": 1.683660888671875,
+    "layer2_mlp_gate_up": 1.6833791732788086,
+    "layer28_mlp_gate_up": 1.6840192794799804
+  }
+}

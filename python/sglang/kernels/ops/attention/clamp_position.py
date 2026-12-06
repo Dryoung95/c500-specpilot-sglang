@@ -12,6 +12,8 @@ from sglang.kernels.spec import (
     KernelBackend,
 )
 
+from sglang.srt.utils import is_maca
+
 if TYPE_CHECKING:
     from tvm_ffi.module import Module
 
@@ -70,6 +72,8 @@ _CLAMP_POSITION = register_fused_op(ClampPositionOp(), __name__, "_CLAMP_POSITIO
 
 
 def clamp_position(seq_lens: torch.Tensor) -> torch.Tensor:
+    if is_maca():
+        return _CLAMP_POSITION.forward_native(seq_lens)
     return _CLAMP_POSITION(seq_lens)
 
 

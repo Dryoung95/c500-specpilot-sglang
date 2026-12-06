@@ -1,0 +1,2 @@
+profile request {'input': 512, 'index': 0, 'elapsed_s': 5.353125785943121, 'ttft_s': 0.2758235069923103, 'tpot_ms': 39.978087771551934, 'verification_rounds': 31, 'accepted_draft_tokens': 96}
+101 distinct GPU kernels in 1 files

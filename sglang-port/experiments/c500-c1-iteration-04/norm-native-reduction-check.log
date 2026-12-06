@@ -1,0 +1,41 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+Traceback (most recent call last):
+  File "/opt/conda/lib/python3.10/site-packages/triton/language/core.py", line 139, in wrapper
+    return fn(*args, **kwargs)
+  File "/opt/conda/lib/python3.10/site-packages/triton/language/core.py", line 1732, in load
+    return semantic.load(pointer, mask, other, boundary_check, padding_option, cache_modifier, eviction_policy,
+  File "/opt/conda/lib/python3.10/site-packages/triton/language/semantic.py", line 1077, in load
+    return _load_legacy(ptr, mask, other, boundary_check, padding, cache, eviction, is_volatile, builder)
+  File "/opt/conda/lib/python3.10/site-packages/triton/language/semantic.py", line 1022, in _load_legacy
+    raise ValueError("Mask argument cannot be block type if pointer argument is not a block")
+ValueError: Mask argument cannot be block type if pointer argument is not a block
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/data/specpilot-data/c500-c1-iteration-04/check_norm.py", line 47, in <module>
+    main()
+  File "/opt/conda/lib/python3.10/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+  File "/data/specpilot-data/c500-c1-iteration-04/check_norm.py", line 36, in main
+    b, sb = add_norm(x, residual, w, 1e-6)
+  File "/data/specpilot-data/c500-c1-iteration-04/engine-norm-exact/python/sglang/kernels/ops/layernorm/c500_verify_norm.py", line 46, in add_norm
+    _finish[grid](summed, inv_rms, weight, out, width, block, enable_fp_fusion=False)
+  File "/opt/conda/lib/python3.10/site-packages/triton/runtime/jit.py", line 345, in <lambda>
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+  File "/opt/conda/lib/python3.10/site-packages/triton/runtime/jit.py", line 662, in run
+    kernel = self.compile(
+  File "/opt/conda/lib/python3.10/site-packages/triton/compiler/compiler.py", line 276, in compile
+    module = src.make_ir(options, codegen_fns, context)
+  File "/opt/conda/lib/python3.10/site-packages/triton/compiler/compiler.py", line 113, in make_ir
+    return ast_to_ttir(self.fn, self, context=context, options=options, codegen_fns=codegen_fns)
+triton.compiler.errors.CompilationError: at 7:10:
+def _finish(summed, inv_rms, weight, out, width: tl.constexpr, block: tl.constexpr):
+    row = tl.program_id(0)
+    col = tl.program_id(1) * block + tl.arange(0, block)
+    i = row * width + col
+    mask = col < width
+    s = tl.load(summed + i, mask, 0).to(tl.float32)
+    inv = tl.load(inv_rms + row, mask, 0)
+          ^

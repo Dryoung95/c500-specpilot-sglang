@@ -1,0 +1,17 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/opt/conda/lib/python3.10/site-packages/torchvision/datapoints/__init__.py:12: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+/opt/conda/lib/python3.10/site-packages/torchvision/transforms/v2/__init__.py:54: UserWarning: The torchvision.datapoints and torchvision.transforms.v2 namespaces are still Beta. While we do not expect major breaking changes, some APIs may still change according to user feedback. Please submit any feedback you may have in this issue: https://github.com/pytorch/vision/issues/6753, and you can also check out https://github.com/pytorch/vision/issues/7319 to learn more about the APIs that we suspect might involve future changes. You can silence this warning by calling torchvision.disable_beta_transforms_warning().
+  warnings.warn(_BETA_TRANSFORMS_WARNING)
+{"width": 16, "kind": "chain", "equal_output": true, "differing_values": 0}
+{"width": 16, "kind": "star", "equal_output": true, "differing_values": 0}
+{"width": 16, "kind": "random", "equal_output": true, "differing_values": 0}
+{"width": 16, "verify_old_us": 103.50079536437988, "verify_new_us": 93.23519706726074, "one_time_mask_us": 27.827200889587402}
+{"width": 24, "kind": "chain", "equal_output": false, "differing_values": 21}
+Traceback (most recent call last):
+  File "/data/specpilot-data/c500-c1-iteration-20261203/check_wy_ancestors.py", line 140, in <module>
+    main()
+  File "/data/specpilot-data/c500-c1-iteration-20261203/check_wy_ancestors.py", line 113, in main
+    assert bitwise and all(same_bits(ref_inputs[key], new_inputs[key]) for key in ref_inputs)
+AssertionError

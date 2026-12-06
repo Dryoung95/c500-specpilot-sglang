@@ -1,0 +1,20 @@
+ready (/data/specpilot-data/c500-c1-iteration-07/screen-strong/server.log)
+mmlu/all/test/1 0 20 1.416
+mmlu/all/test/1 128 15 1.187
+mmlu/all/test/8 0 25 1.71
+mmlu/all/test/8 128 24 1.73
+mmlu/all/test/10 0 22 1.552
+mmlu/all/test/10 128 33 2.381
+gsm8k/main/2 0 20 1.398
+gsm8k/main/2 128 20 1.47
+gsm8k/main/12 0 19 1.341
+gsm8k/main/12 128 30 2.164
+gsm8k/main/16 0 16 1.145
+gsm8k/main/16 128 18 1.336
+HumanEval/2 0 25 1.739
+HumanEval/2 128 31 2.248
+HumanEval/5 0 25 1.747
+HumanEval/5 128 21 1.601
+HumanEval/7 0 27 1.875
+HumanEval/7 128 10 0.87
+stopped pgid 1961053

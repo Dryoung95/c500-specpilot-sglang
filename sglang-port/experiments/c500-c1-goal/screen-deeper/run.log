@@ -1,0 +1,20 @@
+ready (/data/specpilot-data/c500-c1-goal/screen-deeper/server.log)
+mmlu/all/test/1 0 23 1.606
+mmlu/all/test/1 128 17 1.321
+mmlu/all/test/8 0 30 2.017
+mmlu/all/test/8 128 28 1.993
+mmlu/all/test/10 0 25 1.746
+mmlu/all/test/10 128 33 2.38
+gsm8k/main/2 0 25 1.714
+gsm8k/main/2 128 27 1.928
+gsm8k/main/12 0 20 1.414
+gsm8k/main/12 128 31 2.235
+gsm8k/main/16 0 18 1.284
+gsm8k/main/16 128 22 1.6
+HumanEval/2 0 28 1.932
+HumanEval/2 128 31 2.251
+HumanEval/5 0 28 1.943
+HumanEval/5 128 25 1.871
+HumanEval/7 0 22 1.556
+HumanEval/7 128 12 1.001
+stopped pgid 1972935

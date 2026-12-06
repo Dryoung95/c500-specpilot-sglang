@@ -2,6 +2,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 from sglang.srt.utils import is_hip
 
@@ -480,7 +482,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
     w = tl.load(gate_weight_ptr + offsets, mask=mask, other=0.0).to(tl.float32)
 
     if USE_PDL:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
 
     h = tl.load(hidden_states_ptr + row_offset + offsets, mask=mask, other=0.0).to(
         tl.float32
@@ -494,7 +496,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
         )
 
     if USE_PDL:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
 
     gate_val = tl.sigmoid(tl.sum(h * w, axis=0))
     result = gate_val * s

@@ -158,6 +158,11 @@ def is_cuda():
 
 
 @lru_cache(maxsize=1)
+def is_maca() -> bool:
+    return "metax" in torch.__version__
+
+
+@lru_cache(maxsize=1)
 def is_cuda_alike():
     return is_cuda() or is_hip()
 

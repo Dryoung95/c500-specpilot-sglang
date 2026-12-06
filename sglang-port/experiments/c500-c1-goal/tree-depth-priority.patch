@@ -1,0 +1,47 @@
+--- a/python/sglang/srt/speculative/specpilot_tree.py
++++ b/python/sglang/srt/speculative/specpilot_tree.py
+@@ -226,6 +226,7 @@
+     K: tl.constexpr,
+     N: tl.constexpr,
+     NP: tl.constexpr,
++    DEPTH_REWARD: tl.constexpr,
+     NORM: tl.constexpr,  # False: scores are ready edge log-scores (SPECPILOT_D3M_CALIB), no temperature / lse
+ ):
+     b = tl.program_id(0).to(tl.int64)
+@@ -258,10 +259,17 @@
+     vals = tl.load(s_base + (pidx % K), mask=pidx < K, other=0.0).to(tl.float32)
+     pool = tl.where(pidx < K, vals * inv_temp - lse, float("-inf"))
+ 
++    reward = tl.full([P], 0, tl.float32)
+     for n in tl.static_range(1, N):
+-        best = tl.max(pool, 0)
+-        e = tl.min(tl.where(pool == best, pidx, P), 0)
++        if DEPTH_REWARD != 0.0:
++            priority = pool + reward
++        else:
++            priority = pool
++        best = tl.max(priority, 0)
++        e = tl.min(tl.where(priority == best, pidx, P), 0)
+         e = tl.minimum(e, P - 1)
++        if DEPTH_REWARD != 0.0:
++            best = tl.max(tl.where(pidx == e, pool, float("-inf")), 0)
+         p = (e // K).to(tl.int64)
+         c = (e % K).to(tl.int64)
+         p_dep = tl.sum(tl.where(nidx == p, n_dep, 0), 0)
+@@ -286,6 +294,8 @@
+         seg = (pidx // K) == n
+         vals = tl.load(r_base + (pidx % K), mask=seg, other=0.0).to(tl.float32)
+         pool = tl.where(seg & has_kids, best + vals * inv_temp - lse, pool)
++        if DEPTH_REWARD != 0.0:
++            reward = tl.where(seg, DEPTH_REWARD * d.to(tl.float32), reward)
+ 
+     out_mask = nidx < N
+     o_base = b * N
+@@ -349,6 +359,7 @@
+         N=N,
+         NP=_np2(N),
+         NORM=norm,
++        DEPTH_REWARD=float(os.environ.get("SPECPILOT_C500_DEPTH_REWARD", "0")),
+     )
+ 
+ 

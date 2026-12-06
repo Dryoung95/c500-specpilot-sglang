@@ -1,0 +1,85 @@
+{
+  "screen_identity": 18,
+  "requests": 18,
+  "rounds_by_acceptance_stop": {
+    "available_not_selected": 261,
+    "missing_at_depth": 117
+  },
+  "low_acceptance": {
+    "available_not_selected": 78,
+    "missing_at_depth": 34
+  },
+  "acceptance_stops_by_depth": {
+    "2": {
+      "available_not_selected": 42,
+      "missing_at_depth": 20
+    },
+    "6": {
+      "missing_at_depth": 9,
+      "available_not_selected": 21
+    },
+    "11": {
+      "available_not_selected": 9,
+      "missing_at_depth": 4
+    },
+    "12": {
+      "available_not_selected": 6,
+      "missing_at_depth": 1
+    },
+    "13": {
+      "missing_at_depth": 3,
+      "available_not_selected": 6
+    },
+    "7": {
+      "missing_at_depth": 14,
+      "available_not_selected": 15
+    },
+    "8": {
+      "available_not_selected": 10,
+      "missing_at_depth": 9
+    },
+    "10": {
+      "available_not_selected": 6,
+      "missing_at_depth": 1
+    },
+    "1": {
+      "missing_at_depth": 11,
+      "available_not_selected": 31
+    },
+    "3": {
+      "available_not_selected": 42,
+      "missing_at_depth": 7
+    },
+    "0": {
+      "missing_at_depth": 3,
+      "available_not_selected": 5
+    },
+    "5": {
+      "missing_at_depth": 16,
+      "available_not_selected": 18
+    },
+    "9": {
+      "available_not_selected": 8
+    },
+    "4": {
+      "missing_at_depth": 15,
+      "available_not_selected": 35
+    },
+    "14": {
+      "missing_at_depth": 1,
+      "available_not_selected": 2
+    },
+    "16": {
+      "missing_at_depth": 2,
+      "available_not_selected": 1
+    },
+    "15": {
+      "missing_at_depth": 1,
+      "available_not_selected": 3
+    },
+    "17": {
+      "available_not_selected": 1
+    }
+  },
+  "observed_extra_rounds_excluded": 29
+}

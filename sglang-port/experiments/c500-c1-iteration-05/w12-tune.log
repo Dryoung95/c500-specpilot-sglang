@@ -1,0 +1,166 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+{"shape": "gate_up", "config": [1, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gate_up", "config": [1, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gate_up", "config": [1, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gate_up", "config": [1, 2, 2, 2], "baseline_ms": 0.2582019865512848, "ms": 0.37702998518943787, "speedup": 0.6848314370050748, "different": 1457, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [1, 4, 1, 1], "baseline_ms": 0.2582019865512848, "ms": 0.35480400919914246, "speedup": 0.7277313104045636, "different": 1457, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [1, 4, 1, 2], "baseline_ms": 0.2582019865512848, "ms": 0.34124600887298584, "speedup": 0.7566447074473752, "different": 1457, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [1, 4, 2, 1], "baseline_ms": 0.2582019865512848, "ms": 0.3390040099620819, "speedup": 0.7616487680489828, "different": 1457, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [1, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gate_up", "config": [2, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gate_up", "config": [2, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gate_up", "config": [2, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gate_up", "config": [2, 2, 2, 2], "baseline_ms": 0.2582019865512848, "ms": 0.34688800573349, "speedup": 0.7443381791345601, "different": 6274, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [2, 4, 1, 1], "baseline_ms": 0.2582019865512848, "ms": 0.3096280097961426, "speedup": 0.833910300044507, "different": 6274, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [2, 4, 1, 2], "baseline_ms": 0.2582019865512848, "ms": 0.3033379912376404, "speedup": 0.8512022694480256, "different": 6274, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [2, 4, 2, 1], "baseline_ms": 0.2582019865512848, "ms": 0.28050199151039124, "speedup": 0.9204996554960989, "different": 6274, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [2, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gate_up", "config": [4, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gate_up", "config": [4, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gate_up", "config": [4, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gate_up", "config": [4, 2, 2, 2], "baseline_ms": 0.2582019865512848, "ms": 0.32997798919677734, "speedup": 0.7824824533896713, "different": 7016, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [4, 4, 1, 1], "baseline_ms": 0.2582019865512848, "ms": 0.2941119968891144, "speedup": 0.8779036193094554, "different": 7016, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [4, 4, 1, 2], "baseline_ms": 0.2582019865512848, "ms": 0.29415398836135864, "speedup": 0.8777782956119297, "different": 7016, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [4, 4, 2, 1], "baseline_ms": 0.2582019865512848, "ms": 0.263592004776001, "speedup": 0.9795516626944106, "different": 7016, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [4, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gate_up", "config": [8, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gate_up", "config": [8, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gate_up", "config": [8, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gate_up", "config": [8, 2, 2, 2], "baseline_ms": 0.2582019865512848, "ms": 0.34804201126098633, "speedup": 0.7418701714077466, "different": 7250, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [8, 4, 1, 1], "baseline_ms": 0.2582019865512848, "ms": 0.3057140111923218, "speedup": 0.8445866957299918, "different": 7250, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [8, 4, 1, 2], "baseline_ms": 0.2582019865512848, "ms": 0.3126640021800995, "speedup": 0.8258129645591765, "different": 7250, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [8, 4, 2, 1], "baseline_ms": 0.2582019865512848, "ms": 0.2737540006637573, "speedup": 0.943189819784316, "different": 7250, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [8, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gate_up", "config": [16, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gate_up", "config": [16, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gate_up", "config": [16, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gate_up", "config": [16, 2, 2, 2], "baseline_ms": 0.2582019865512848, "ms": 0.3967599868774414, "speedup": 0.6507762755598715, "different": 7359, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [16, 4, 1, 1], "baseline_ms": 0.2582019865512848, "ms": 0.3455440104007721, "speedup": 0.7472332865842893, "different": 7359, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [16, 4, 1, 2], "baseline_ms": 0.2582019865512848, "ms": 0.36326199769973755, "speedup": 0.710787222958311, "different": 7359, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [16, 4, 2, 1], "baseline_ms": 0.2582019865512848, "ms": 0.31944799423217773, "speedup": 0.808275497775144, "different": 7359, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "gate_up", "config": [16, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+BEST {"shape": "gate_up", "config": [4, 4, 2, 1], "baseline_ms": 0.2582019865512848, "ms": 0.263592004776001, "speedup": 0.9795516626944106, "different": 7016, "elements": 4456448, "max_abs": 0.001953125}
+{"shape": "down", "config": [1, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "down", "config": [1, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "down", "config": [1, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "down", "config": [1, 2, 2, 2], "baseline_ms": 0.13659000396728516, "ms": 0.7543280124664307, "speedup": 0.18107507836103823, "different": 2627, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [1, 4, 1, 1], "baseline_ms": 0.13659000396728516, "ms": 0.543150007724762, "speedup": 0.25147749613307807, "different": 2627, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [1, 4, 1, 2], "baseline_ms": 0.13659000396728516, "ms": 0.4478279948234558, "speedup": 0.3050055055649929, "different": 2627, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [1, 4, 2, 1], "baseline_ms": 0.13659000396728516, "ms": 0.6922360062599182, "speedup": 0.19731710389534238, "different": 2627, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [1, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "down", "config": [2, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "down", "config": [2, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "down", "config": [2, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "down", "config": [2, 2, 2, 2], "baseline_ms": 0.13659000396728516, "ms": 0.40618398785591125, "speedup": 0.33627619022672744, "different": 427, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [2, 4, 1, 1], "baseline_ms": 0.13659000396728516, "ms": 0.3188999891281128, "speedup": 0.4283161135901211, "different": 427, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [2, 4, 1, 2], "baseline_ms": 0.13659000396728516, "ms": 0.2700119912624359, "speedup": 0.5058664370003021, "different": 427, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [2, 4, 2, 1], "baseline_ms": 0.13659000396728516, "ms": 0.3903979957103729, "speedup": 0.3498737326218705, "different": 427, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [2, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "down", "config": [4, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "down", "config": [4, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "down", "config": [4, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "down", "config": [4, 2, 2, 2], "baseline_ms": 0.13659000396728516, "ms": 0.25398799777030945, "speedup": 0.5377813328439577, "different": 1474, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [4, 4, 1, 1], "baseline_ms": 0.13659000396728516, "ms": 0.23044799268245697, "speedup": 0.5927150953989766, "different": 1474, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [4, 4, 1, 2], "baseline_ms": 0.13659000396728516, "ms": 0.21299199759960175, "speedup": 0.6412917175604749, "different": 1474, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [4, 4, 2, 1], "baseline_ms": 0.13659000396728516, "ms": 0.24633799493312836, "speedup": 0.5544820806240803, "different": 1474, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "down", "config": [4, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "down", "config": [8, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "down", "config": [8, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "down", "config": [8, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "down", "config": [8, 2, 2, 2], "baseline_ms": 0.13659000396728516, "ms": 0.20122399926185608, "speedup": 0.678795792094055, "different": 1656, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [8, 4, 1, 1], "baseline_ms": 0.13659000396728516, "ms": 0.1805420070886612, "speedup": 0.7565552536491303, "different": 1656, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [8, 4, 1, 2], "baseline_ms": 0.13659000396728516, "ms": 0.17491799592971802, "speedup": 0.780880224709223, "different": 1656, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [8, 4, 2, 1], "baseline_ms": 0.13659000396728516, "ms": 0.18107199668884277, "speedup": 0.754340850407718, "different": 1656, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [8, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "down", "config": [16, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "down", "config": [16, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "down", "config": [16, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "down", "config": [16, 2, 2, 2], "baseline_ms": 0.13659000396728516, "ms": 0.1910640001296997, "speedup": 0.7148913655872585, "different": 1703, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [16, 4, 1, 1], "baseline_ms": 0.13659000396728516, "ms": 0.16892200708389282, "speedup": 0.8085980407481755, "different": 1703, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [16, 4, 1, 2], "baseline_ms": 0.13659000396728516, "ms": 0.167493999004364, "speedup": 0.8154919267509181, "different": 1703, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [16, 4, 2, 1], "baseline_ms": 0.13659000396728516, "ms": 0.1604979932308197, "speedup": 0.8510387028381635, "different": 1703, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "down", "config": [16, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+BEST {"shape": "down", "config": [16, 4, 2, 1], "baseline_ms": 0.13659000396728516, "ms": 0.1604979932308197, "speedup": 0.8510387028381635, "different": 1703, "elements": 655360, "max_abs": 0.00390625}
+{"shape": "qkvz", "config": [1, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "qkvz", "config": [1, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "qkvz", "config": [1, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "qkvz", "config": [1, 2, 2, 2], "baseline_ms": 0.13800199329853058, "ms": 0.2916100025177002, "speedup": 0.4732416313125408, "different": 2867, "elements": 2097152, "max_abs": 0.00390625}
+{"shape": "qkvz", "config": [1, 4, 1, 1], "baseline_ms": 0.13800199329853058, "ms": 0.23327399790287018, "speedup": 0.5915875517167214, "different": 2867, "elements": 2097152, "max_abs": 0.00390625}
+{"shape": "qkvz", "config": [1, 4, 1, 2], "baseline_ms": 0.13800199329853058, "ms": 0.20868800580501556, "speedup": 0.6612837798999844, "different": 2867, "elements": 2097152, "max_abs": 0.00390625}
+{"shape": "qkvz", "config": [1, 4, 2, 1], "baseline_ms": 0.13800199329853058, "ms": 0.27368399500846863, "speedup": 0.504238449509115, "different": 2867, "elements": 2097152, "max_abs": 0.00390625}
+{"shape": "qkvz", "config": [1, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "qkvz", "config": [2, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "qkvz", "config": [2, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "qkvz", "config": [2, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "qkvz", "config": [2, 2, 2, 2], "baseline_ms": 0.13800199329853058, "ms": 0.19130800664424896, "speedup": 0.721360259401768, "different": 659, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [2, 4, 1, 1], "baseline_ms": 0.13800199329853058, "ms": 0.16778600215911865, "speedup": 0.8224881189293572, "different": 659, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [2, 4, 1, 2], "baseline_ms": 0.13800199329853058, "ms": 0.1579899936914444, "speedup": 0.8734856561109147, "different": 659, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [2, 4, 2, 1], "baseline_ms": 0.13800199329853058, "ms": 0.17619800567626953, "speedup": 0.7832210856692845, "different": 659, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [2, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "qkvz", "config": [4, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "qkvz", "config": [4, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "qkvz", "config": [4, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "qkvz", "config": [4, 2, 2, 2], "baseline_ms": 0.13800199329853058, "ms": 0.1848360002040863, "speedup": 0.7466185869968834, "different": 1663, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [4, 4, 1, 1], "baseline_ms": 0.13800199329853058, "ms": 0.16502800583839417, "speedup": 0.8362337810327226, "different": 1663, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [4, 4, 1, 2], "baseline_ms": 0.13800199329853058, "ms": 0.16218599677085876, "speedup": 0.8508872285287609, "different": 1663, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [4, 4, 2, 1], "baseline_ms": 0.13800199329853058, "ms": 0.13736000657081604, "speedup": 1.0046737528902459, "different": 1663, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [4, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "qkvz", "config": [8, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "qkvz", "config": [8, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "qkvz", "config": [8, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "qkvz", "config": [8, 2, 2, 2], "baseline_ms": 0.13800199329853058, "ms": 0.17761799693107605, "speedup": 0.776959518083529, "different": 1853, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [8, 4, 1, 1], "baseline_ms": 0.13800199329853058, "ms": 0.15752799808979034, "speedup": 0.8760474009189781, "different": 1853, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [8, 4, 1, 2], "baseline_ms": 0.13800199329853058, "ms": 0.15893599390983582, "speedup": 0.8682865970361562, "different": 1853, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [8, 4, 2, 1], "baseline_ms": 0.13800199329853058, "ms": 0.147147998213768, "speedup": 0.9378448567003226, "different": 1853, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [8, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "qkvz", "config": [16, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "qkvz", "config": [16, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "qkvz", "config": [16, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "qkvz", "config": [16, 2, 2, 2], "baseline_ms": 0.13800199329853058, "ms": 0.19869400560855865, "speedup": 0.6945453280075512, "different": 1907, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [16, 4, 1, 1], "baseline_ms": 0.13800199329853058, "ms": 0.1738560050725937, "speedup": 0.7937717954631924, "different": 1907, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [16, 4, 1, 2], "baseline_ms": 0.13800199329853058, "ms": 0.18103399872779846, "speedup": 0.7622987630408002, "different": 1907, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [16, 4, 2, 1], "baseline_ms": 0.13800199329853058, "ms": 0.16175000369548798, "speedup": 0.8531807736977514, "different": 1907, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "qkvz", "config": [16, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+BEST {"shape": "qkvz", "config": [4, 4, 2, 1], "baseline_ms": 0.13800199329853058, "ms": 0.13736000657081604, "speedup": 1.0046737528902459, "different": 1663, "elements": 2097152, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [1, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gdn_out", "config": [1, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gdn_out", "config": [1, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gdn_out", "config": [1, 2, 2, 2], "baseline_ms": 0.060169998556375504, "ms": 0.27870801091194153, "speedup": 0.2158890171814486, "different": 1052, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [1, 4, 1, 1], "baseline_ms": 0.060169998556375504, "ms": 0.20210200548171997, "speedup": 0.29772093756792456, "different": 1052, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [1, 4, 1, 2], "baseline_ms": 0.060169998556375504, "ms": 0.1668740063905716, "speedup": 0.36057142665794545, "different": 1052, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [1, 4, 2, 1], "baseline_ms": 0.060169998556375504, "ms": 0.2563300132751465, "speedup": 0.23473645472716687, "different": 1052, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [1, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gdn_out", "config": [2, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gdn_out", "config": [2, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gdn_out", "config": [2, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gdn_out", "config": [2, 2, 2, 2], "baseline_ms": 0.060169998556375504, "ms": 0.15849000215530396, "speedup": 0.3796453892240791, "different": 212, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [2, 4, 1, 1], "baseline_ms": 0.060169998556375504, "ms": 0.12482400238513947, "speedup": 0.48203868972830544, "different": 212, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [2, 4, 1, 2], "baseline_ms": 0.060169998556375504, "ms": 0.10580399632453918, "speedup": 0.5686930611941379, "different": 212, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [2, 4, 2, 1], "baseline_ms": 0.060169998556375504, "ms": 0.151296004652977, "speedup": 0.3976972074998648, "different": 212, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [2, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gdn_out", "config": [4, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gdn_out", "config": [4, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gdn_out", "config": [4, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gdn_out", "config": [4, 2, 2, 2], "baseline_ms": 0.060169998556375504, "ms": 0.10390999913215637, "speedup": 0.5790587918285823, "different": 589, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [4, 4, 1, 1], "baseline_ms": 0.060169998556375504, "ms": 0.09212200343608856, "speedup": 0.6531555579782805, "different": 589, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [4, 4, 1, 2], "baseline_ms": 0.060169998556375504, "ms": 0.08612599968910217, "speedup": 0.6986275778925911, "different": 589, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [4, 4, 2, 1], "baseline_ms": 0.060169998556375504, "ms": 0.10326399654150009, "speedup": 0.5826812884604382, "different": 589, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [4, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gdn_out", "config": [8, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gdn_out", "config": [8, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gdn_out", "config": [8, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gdn_out", "config": [8, 2, 2, 2], "baseline_ms": 0.060169998556375504, "ms": 0.08466599881649017, "speedup": 0.7106748800872393, "different": 632, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [8, 4, 1, 1], "baseline_ms": 0.060169998556375504, "ms": 0.07615000009536743, "speedup": 0.7901509977809695, "different": 632, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [8, 4, 1, 2], "baseline_ms": 0.060169998556375504, "ms": 0.07499399781227112, "speedup": 0.8023308572906885, "different": 632, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [8, 4, 2, 1], "baseline_ms": 0.060169998556375504, "ms": 0.07919400185346603, "speedup": 0.7597797452856221, "different": 632, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [8, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+{"shape": "gdn_out", "config": [16, 2, 1, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 1 1"}
+{"shape": "gdn_out", "config": [16, 2, 1, 2], "error": "Unsupported (M, warps, wn, stages): 32 2 1 2"}
+{"shape": "gdn_out", "config": [16, 2, 2, 1], "error": "Unsupported (M, warps, wn, stages): 32 2 2 1"}
+{"shape": "gdn_out", "config": [16, 2, 2, 2], "baseline_ms": 0.060169998556375504, "ms": 0.08874599635601044, "speedup": 0.6780024004125164, "different": 666, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [16, 4, 1, 1], "baseline_ms": 0.060169998556375504, "ms": 0.07932599633932114, "speedup": 0.7585155098335628, "different": 666, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [16, 4, 1, 2], "baseline_ms": 0.060169998556375504, "ms": 0.07949399948120117, "speedup": 0.7569124581611292, "different": 666, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [16, 4, 2, 1], "baseline_ms": 0.060169998556375504, "ms": 0.07650399953126907, "speedup": 0.7864948097489013, "different": 666, "elements": 655360, "max_abs": 0.001953125}
+{"shape": "gdn_out", "config": [16, 4, 2, 2], "error": "Unsupported (M, warps, wn, stages): 32 4 2 2"}
+BEST {"shape": "gdn_out", "config": [8, 4, 1, 2], "baseline_ms": 0.060169998556375504, "ms": 0.07499399781227112, "speedup": 0.8023308572906885, "different": 632, "elements": 655360, "max_abs": 0.001953125}

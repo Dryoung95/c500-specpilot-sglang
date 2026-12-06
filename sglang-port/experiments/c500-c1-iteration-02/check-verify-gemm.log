@@ -1,0 +1,70 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+{"shape": "gate_up", "m": 32, "n": 34816, "k": 5120, "ref_ms": 0.25943466027577716}
+{"shape": "gate_up", "tile": [32, 128, 1, 4], "swap": false, "ms": 0.35891465346018475, "speedup": 0.7228310624117688, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [32, 128, 1, 4], "swap": true, "ms": 0.35921335220336914, "speedup": 0.7222300025442758, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 64, 1, 4], "swap": false, "ms": 0.5573493242263794, "speedup": 0.46547945605905533, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 64, 1, 4], "swap": true, "ms": 0.5552213191986084, "speedup": 0.4672635061100287, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 128, 1, 4], "swap": false, "ms": 0.38899731636047363, "speedup": 0.6669317482780931, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 128, 1, 4], "swap": true, "ms": 0.3872586488723755, "speedup": 0.6699260585430492, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 64, 2, 4], "swap": false, "ms": 0.3356746832529704, "speedup": 0.7728752664980176, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 64, 2, 4], "swap": true, "ms": 0.3351786533991496, "speedup": 0.7740190422175477, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 128, 2, 4], "swap": false, "ms": 0.31775466601053876, "speedup": 0.816462157843412, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 128, 2, 4], "swap": true, "ms": 0.3181946674982707, "speedup": 0.8153331490924094, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [128, 64, 2, 4], "swap": false, "ms": 0.3224613269170125, "speedup": 0.8045450372488988, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [128, 64, 2, 4], "swap": true, "ms": 0.32017866770426434, "speedup": 0.8102809038964648, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 64, 2, 8], "swap": false, "ms": 0.31250399351119995, "speedup": 0.8301803038125949, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [64, 64, 2, 8], "swap": true, "ms": 0.31282132863998413, "speedup": 0.8293381445686271, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "gate_up", "tile": [128, 64, 2, 8], "swap": false, "ms": 0.31631465752919513, "speedup": 0.8201790656881967, "unequal": 0, "total": 4456448, "max_abs": 0.0}
+{"shape": "gate_up", "tile": [128, 64, 2, 8], "swap": true, "ms": 0.3164079984029134, "speedup": 0.8199371115309592, "unequal": 1498, "total": 4456448, "max_abs": 0.015625}
+{"shape": "down", "m": 32, "n": 5120, "k": 17408, "ref_ms": 0.1373039980729421}
+{"shape": "down", "tile": [32, 128, 1, 4], "swap": false, "ms": 0.2929520010948181, "speedup": 0.4686911083037856, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [32, 128, 1, 4], "swap": true, "ms": 0.29259999593098956, "speedup": 0.46925495551040813, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 64, 1, 4], "swap": false, "ms": 0.46857599417368573, "speedup": 0.29302397002875064, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 64, 1, 4], "swap": true, "ms": 0.46833332379659015, "speedup": 0.29317580256701303, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 128, 1, 4], "swap": false, "ms": 0.3271706700325012, "speedup": 0.4196708649320622, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 128, 1, 4], "swap": true, "ms": 0.32757065693537396, "speedup": 0.4191584171717513, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 64, 2, 4], "swap": false, "ms": 0.24608532587687174, "speedup": 0.5579528059370833, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 64, 2, 4], "swap": true, "ms": 0.24565333127975464, "speedup": 0.558933995959443, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 128, 2, 4], "swap": false, "ms": 0.18031734228134155, "speedup": 0.7614575300178974, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 128, 2, 4], "swap": true, "ms": 0.18026665846506754, "speedup": 0.7616716215968976, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [128, 64, 2, 4], "swap": false, "ms": 0.3351600170135498, "speedup": 0.409666998159244, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [128, 64, 2, 4], "swap": true, "ms": 0.331386665503184, "speedup": 0.4143316927506936, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 64, 2, 8], "swap": false, "ms": 0.22978933652242026, "speedup": 0.5975211911521644, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [64, 64, 2, 8], "swap": true, "ms": 0.22988533973693848, "speedup": 0.5972716582538986, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [128, 64, 2, 8], "swap": false, "ms": 0.3259200056393941, "speedup": 0.4212812828214621, "unequal": 2614, "total": 655360, "max_abs": 0.03125}
+{"shape": "down", "tile": [128, 64, 2, 8], "swap": true, "ms": 0.32687467336654663, "speedup": 0.4200508918565675, "unequal": 2628, "total": 655360, "max_abs": 0.03125}
+{"shape": "qkvz", "m": 32, "n": 16384, "k": 5120, "ref_ms": 0.13800533612569174}
+{"shape": "qkvz", "tile": [32, 128, 1, 4], "swap": false, "ms": 0.20638400316238403, "speedup": 0.6686823300791797, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [32, 128, 1, 4], "swap": true, "ms": 0.20560266574223837, "speedup": 0.6712234767359845, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 64, 1, 4], "swap": false, "ms": 0.22740532954533896, "speedup": 0.6068694010013381, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 64, 1, 4], "swap": true, "ms": 0.23005600770314535, "speedup": 0.5998771234166945, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 128, 1, 4], "swap": false, "ms": 0.23493067423502603, "speedup": 0.5874300432459935, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 128, 1, 4], "swap": true, "ms": 0.23485066493352255, "speedup": 0.5876301698560483, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 64, 2, 4], "swap": false, "ms": 0.20542399088541666, "speedup": 0.6718072973407944, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 64, 2, 4], "swap": true, "ms": 0.20517333348592123, "speedup": 0.6726280349447142, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 128, 2, 4], "swap": false, "ms": 0.16457866628964743, "speedup": 0.8385372128536489, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 128, 2, 4], "swap": true, "ms": 0.16487733523050943, "speedup": 0.837018234997255, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [128, 64, 2, 4], "swap": false, "ms": 0.20350132385889688, "speedup": 0.6781544881810275, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [128, 64, 2, 4], "swap": true, "ms": 0.2013439933458964, "speedup": 0.6854206764867686, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 64, 2, 8], "swap": false, "ms": 0.19283467531204224, "speedup": 0.715666598356201, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [64, 64, 2, 8], "swap": true, "ms": 0.19290399551391602, "speedup": 0.7154094230035587, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [128, 64, 2, 8], "swap": false, "ms": 0.19671465953191122, "speedup": 0.7015508475783138, "unequal": 3006, "total": 2097152, "max_abs": 0.015625}
+{"shape": "qkvz", "tile": [128, 64, 2, 8], "swap": true, "ms": 0.1973173419634501, "speedup": 0.6994080436744127, "unequal": 2982, "total": 2097152, "max_abs": 0.015625}
+{"shape": "gdn_out", "m": 32, "n": 5120, "k": 6144, "ref_ms": 0.060605332255363464}
+{"shape": "gdn_out", "tile": [32, 128, 1, 4], "swap": false, "ms": 0.11025333404541016, "speedup": 0.5496916059735834, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [32, 128, 1, 4], "swap": true, "ms": 0.11008000373840332, "speedup": 0.5505571420526783, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 64, 1, 4], "swap": false, "ms": 0.16662133733431497, "speedup": 0.3637309196106305, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 64, 1, 4], "swap": true, "ms": 0.16671733061472574, "speedup": 0.36352148892918, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 128, 1, 4], "swap": false, "ms": 0.11964266498883565, "speedup": 0.5065528443471131, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 128, 1, 4], "swap": true, "ms": 0.1197706659634908, "speedup": 0.5060114825932215, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 64, 2, 4], "swap": false, "ms": 0.093941330909729, "speedup": 0.6451402345321349, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 64, 2, 4], "swap": true, "ms": 0.0938933293024699, "speedup": 0.6454700531507218, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 128, 2, 4], "swap": false, "ms": 0.07157066464424133, "speedup": 0.8467901277236476, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 128, 2, 4], "swap": true, "ms": 0.07176266610622406, "speedup": 0.8445245354409581, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [128, 64, 2, 4], "swap": false, "ms": 0.12586133678754172, "speedup": 0.4815246190946419, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [128, 64, 2, 4], "swap": true, "ms": 0.12494666377703349, "speedup": 0.48504962376197003, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 64, 2, 8], "swap": false, "ms": 0.08817866444587708, "speedup": 0.6873015443839279, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [64, 64, 2, 8], "swap": true, "ms": 0.08824800451596577, "speedup": 0.6867615034218568, "unequal": 1139, "total": 655360, "max_abs": 0.015625}
+{"shape": "gdn_out", "tile": [128, 64, 2, 8], "swap": false, "ms": 0.12196532885233562, "speedup": 0.4969062341375623, "unequal": 1114, "total": 655360, "max_abs": 0.03125}
+{"shape": "gdn_out", "tile": [128, 64, 2, 8], "swap": true, "ms": 0.12205866972605388, "speedup": 0.4965262393190496, "unequal": 1139, "total": 655360, "max_abs": 0.015625}

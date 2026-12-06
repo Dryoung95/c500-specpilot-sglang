@@ -1,0 +1,2469 @@
+diff --git a/python/sglang/kernels/ops/attention/clamp_position.py b/python/sglang/kernels/ops/attention/clamp_position.py
+index 8753bfc..6f61df9 100644
+--- a/python/sglang/kernels/ops/attention/clamp_position.py
++++ b/python/sglang/kernels/ops/attention/clamp_position.py
+@@ -12,6 +12,8 @@ from sglang.kernels.spec import (
+     KernelBackend,
+ )
+ 
++from sglang.srt.utils import is_maca
++
+ if TYPE_CHECKING:
+     from tvm_ffi.module import Module
+ 
+@@ -70,6 +72,8 @@ _CLAMP_POSITION = register_fused_op(ClampPositionOp(), __name__, "_CLAMP_POSITIO
+ 
+ 
+ def clamp_position(seq_lens: torch.Tensor) -> torch.Tensor:
++    if is_maca():
++        return _CLAMP_POSITION.forward_native(seq_lens)
+     return _CLAMP_POSITION(seq_lens)
+ 
+ 
+diff --git a/python/sglang/kernels/ops/attention/decode_attention.py b/python/sglang/kernels/ops/attention/decode_attention.py
+index f711172..030f586 100644
+--- a/python/sglang/kernels/ops/attention/decode_attention.py
++++ b/python/sglang/kernels/ops/attention/decode_attention.py
+@@ -28,6 +28,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.ops.attention.score_mod import unpack_aux_tensors
+ from sglang.srt.environ import envs
+ from sglang.srt.utils import (
+@@ -35,6 +37,7 @@ from sglang.srt.utils import (
+     is_gfx95_supported,
+     is_gfx1250_supported,
+     is_hip,
++    is_maca,
+ )
+ 
+ _is_hip = is_hip()
+@@ -762,7 +765,7 @@ def _fwd_grouped_kernel_stage1(
+         )
+ 
+     if USE_PDL:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+ 
+ def _decode_grouped_att_m_fwd(
+@@ -824,6 +827,9 @@ def _decode_grouped_att_m_fwd(
+         extra_kargs = {"waves_per_eu": 1, "matrix_instr_nonkdim": 16, "kpack": 2}
+         num_stages = 1
+ 
++    if is_maca():
++        BLOCK, num_stages = 16, 1
++
+     if tune_mla:
+         # num_warps reorders the fp32 accumulation, so whoever declined the batch-wide
+         # count gets a batch-independent geometry too
+@@ -928,7 +934,7 @@ def _fwd_kernel_stage2(
+     cur_head = tl.program_id(1)
+ 
+     if USE_PDL:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+ 
+     cur_batch_seq_len = tl.load(kv_indptr + cur_batch + 1) - tl.load(
+         kv_indptr + cur_batch
+diff --git a/python/sglang/kernels/ops/attention/extend_attention.py b/python/sglang/kernels/ops/attention/extend_attention.py
+index 38606d9..1f9ea87 100644
+--- a/python/sglang/kernels/ops/attention/extend_attention.py
++++ b/python/sglang/kernels/ops/attention/extend_attention.py
+@@ -32,6 +32,7 @@ from sglang.srt.utils import (
+     is_gfx95_supported,
+     is_gfx1250_supported,
+     is_hip,
++    is_maca,
+ )
+ 
+ _is_cuda = is_cuda()
+@@ -79,7 +80,11 @@ def _get_block_sizes_for_extend_attention(Lq: int, Lv: int):
+     BLOCK_DV = triton.next_power_of_2(Lv)
+ 
+     # Determine BLOCK_M, BLOCK_N, and num_warps based on hardware
+-    if _is_hip:
++    if is_maca():
++        # C500 exposes 64 KiB of shared memory per workgroup.
++        BLOCK_M, BLOCK_N = (32, 32)
++        num_warps = 4
++    elif _is_hip:
+         if _is_gfx95 and _is_triton_ge_37 and Lq == 576 and Lv == 512:
+             # Triton 3.7's N64 codegen reaches 512 VGPRs and spills 472 bytes
+             # of scratch on gfx950. N32 keeps BLOCK_M/launch work unchanged,
+diff --git a/python/sglang/kernels/ops/attention/fla/chunk_delta_h.py b/python/sglang/kernels/ops/attention/fla/chunk_delta_h.py
+index 84ae081..a446aec 100644
+--- a/python/sglang/kernels/ops/attention/fla/chunk_delta_h.py
++++ b/python/sglang/kernels/ops/attention/fla/chunk_delta_h.py
+@@ -185,26 +185,27 @@ def chunk_gated_delta_rule_fwd_kernel_h_blockdim64(
+             )
+             tl.store(p_h4, b_h4.to(p_h4.dtype.element_ty), boundary_check=(0, 1))
+ 
+-        if TRACK_STATE and i_t == i_track:
+-            p_t1 = tl.make_block_ptr(
+-                p_track_base, (V, K), (K, 1), (i_v * BV, 0), (BV, 64), (1, 0)
+-            )
+-            tl.store(p_t1, b_h1, boundary_check=(0, 1))
+-            if K > 64:
+-                p_t2 = tl.make_block_ptr(
+-                    p_track_base, (V, K), (K, 1), (i_v * BV, 64), (BV, 64), (1, 0)
+-                )
+-                tl.store(p_t2, b_h2, boundary_check=(0, 1))
+-            if K > 128:
+-                p_t3 = tl.make_block_ptr(
+-                    p_track_base, (V, K), (K, 1), (i_v * BV, 128), (BV, 64), (1, 0)
+-                )
+-                tl.store(p_t3, b_h3, boundary_check=(0, 1))
+-            if K > 192:
+-                p_t4 = tl.make_block_ptr(
+-                    p_track_base, (V, K), (K, 1), (i_v * BV, 192), (BV, 64), (1, 0)
++        if TRACK_STATE:
++            if i_t == i_track:
++                p_t1 = tl.make_block_ptr(
++                    p_track_base, (V, K), (K, 1), (i_v * BV, 0), (BV, 64), (1, 0)
+                 )
+-                tl.store(p_t4, b_h4, boundary_check=(0, 1))
++                tl.store(p_t1, b_h1, boundary_check=(0, 1))
++                if K > 64:
++                    p_t2 = tl.make_block_ptr(
++                        p_track_base, (V, K), (K, 1), (i_v * BV, 64), (BV, 64), (1, 0)
++                    )
++                    tl.store(p_t2, b_h2, boundary_check=(0, 1))
++                if K > 128:
++                    p_t3 = tl.make_block_ptr(
++                        p_track_base, (V, K), (K, 1), (i_v * BV, 128), (BV, 64), (1, 0)
++                    )
++                    tl.store(p_t3, b_h3, boundary_check=(0, 1))
++                if K > 192:
++                    p_t4 = tl.make_block_ptr(
++                        p_track_base, (V, K), (K, 1), (i_v * BV, 192), (BV, 64), (1, 0)
++                    )
++                    tl.store(p_t4, b_h4, boundary_check=(0, 1))
+ 
+         p_w = tl.make_block_ptr(
+             w, (T, K), (stride_w, 1), (i_t * BT, 0), (BT, 64), (1, 0)
+diff --git a/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py b/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py
+index 8f7c342..4e45cb3 100644
+--- a/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py
++++ b/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py
+@@ -4,6 +4,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ 
+ 
+@@ -89,8 +91,8 @@ def fused_sigmoid_gating_delta_rule_update_kernel(
+     # the next PDL kernel so its prologue overlaps this whole body;
+     # consumers' own gdc_wait still fences on full completion.
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_wait()
++        gdc_launch_dependents()
+ 
+     i_h = i_hv // (HV // H)
+ 
+diff --git a/python/sglang/kernels/ops/attention/fla/layernorm_gated.py b/python/sglang/kernels/ops/attention/fla/layernorm_gated.py
+index c0de08c..72beee6 100644
+--- a/python/sglang/kernels/ops/attention/fla/layernorm_gated.py
++++ b/python/sglang/kernels/ops/attention/fla/layernorm_gated.py
+@@ -15,6 +15,8 @@ import triton
+ import triton.language as tl
+ from einops import rearrange
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
+ from sglang.srt.model_executor.cuda_graph_config import (
+@@ -100,7 +102,7 @@ def _layer_norm_fwd_1pass_kernel(
+     USE_GDC: tl.constexpr = False,
+ ):
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+ 
+     # Map the program id to the starting row of X and Y it should compute.
+     row_start = tl.program_id(0) * ROWS_PER_BLOCK
+@@ -196,7 +198,7 @@ def _layer_norm_fwd_1pass_kernel(
+     tl.store(Y_base, y, mask=mask)
+ 
+     if USE_GDC:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+ 
+ @lru_cache
+diff --git a/python/sglang/kernels/ops/attention/fla/utils.py b/python/sglang/kernels/ops/attention/fla/utils.py
+index 7c0b890..965c2d2 100644
+--- a/python/sglang/kernels/ops/attention/fla/utils.py
++++ b/python/sglang/kernels/ops/attention/fla/utils.py
+@@ -246,7 +246,7 @@ def get_available_device() -> str:
+ 
+ 
+ @lru_cache(maxsize=None)
+-def _check_platform() -> Literal["nvidia", "amd", "intel", "musa"]:
++def _check_platform() -> Literal["nvidia", "amd", "intel", "musa", "maca", "cpu"]:
+     device = get_available_device()
+     if device == "cuda":
+         return "nvidia"
+@@ -261,7 +261,7 @@ def _check_platform() -> Literal["nvidia", "amd", "intel", "musa"]:
+ # For AMD GPUs, the triton backend is 'hip', while for Nvidia GPUs, the triton backend is 'cuda'.
+ # However, the torch backend is 'cuda' for both Nvidia and AMD GPUs.
+ # Therefore, we need to check the triton backend to determine the actual GPU vendor.
+-device = get_available_device() if get_available_device() != "hip" else "cuda"
++device = "cuda" if get_available_device() in ("hip", "maca") else get_available_device()
+ device_torch_lib = getattr(torch, device)
+ device_platform = _check_platform()
+ 
+diff --git a/python/sglang/kernels/ops/attention/fused_qk_rmsnorm_rope_gate.py b/python/sglang/kernels/ops/attention/fused_qk_rmsnorm_rope_gate.py
+index f84a07e..500cac5 100644
+--- a/python/sglang/kernels/ops/attention/fused_qk_rmsnorm_rope_gate.py
++++ b/python/sglang/kernels/ops/attention/fused_qk_rmsnorm_rope_gate.py
+@@ -12,6 +12,8 @@ from typing import Optional, Tuple
+ import torch
+ import triton
+ import triton.language as tl
++from sglang.kernels.triton_pdl import gdc_launch_dependents
++
+ 
+ 
+ def _pdl_supported() -> bool:
+@@ -134,7 +136,7 @@ def _fused_qk_rmsnorm_rope_gate_kernel(
+     # PDL: signal dependent kernels (attention/allreduce) can start early.
+     # Only available on NVIDIA Hopper+ (sm_90+); guarded for AMD/other backends.
+     if ENABLE_PDL:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+ 
+ def fused_qk_gemma_rmsnorm_rope_gate(
+diff --git a/python/sglang/kernels/ops/attention/mla_kv_pack_quantize_fp8.py b/python/sglang/kernels/ops/attention/mla_kv_pack_quantize_fp8.py
+index e787295..bce85c2 100644
+--- a/python/sglang/kernels/ops/attention/mla_kv_pack_quantize_fp8.py
++++ b/python/sglang/kernels/ops/attention/mla_kv_pack_quantize_fp8.py
+@@ -11,6 +11,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ 
+ 
+@@ -48,7 +50,7 @@ def _v0_kernel(
+     rope_idx = tl.arange(0, QK_ROPE)
+     v_idx = tl.arange(0, V_HEAD)
+     if ENABLE_PDL:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+     nope_off = (
+         t_idx[:, None] * k_nope_stride_t + pid_h * k_nope_stride_h + nope_idx[None, :]
+     )
+@@ -74,7 +76,7 @@ def _v0_kernel(
+     )
+     tl.store(v_out_ptr + v_out_off, v_fp8, mask=t_mask[:, None])
+     if ENABLE_PDL:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+ 
+ @triton.jit
+@@ -105,7 +107,7 @@ def _v1_flat_kernel(
+     ENABLE_PDL: tl.constexpr,
+ ):
+     if ENABLE_PDL:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+     pid = tl.program_id(0)
+     pair_idx = pid * BLOCK + tl.arange(0, BLOCK)
+     total = s_total * num_heads
+@@ -142,7 +144,7 @@ def _v1_flat_kernel(
+     )
+     tl.store(v_out_ptr + v_out_off, v_fp8, mask=mask[:, None])
+     if ENABLE_PDL:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+ 
+ def _pick_kernel(s: int, num_heads: int) -> Tuple[str, dict]:
+diff --git a/python/sglang/kernels/ops/elementwise/elementwise.py b/python/sglang/kernels/ops/elementwise/elementwise.py
+index 85ba16c..b777961 100644
+--- a/python/sglang/kernels/ops/elementwise/elementwise.py
++++ b/python/sglang/kernels/ops/elementwise/elementwise.py
+@@ -2,6 +2,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ from sglang.srt.utils import is_hip
+ 
+@@ -480,7 +482,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
+     w = tl.load(gate_weight_ptr + offsets, mask=mask, other=0.0).to(tl.float32)
+ 
+     if USE_PDL:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+ 
+     h = tl.load(hidden_states_ptr + row_offset + offsets, mask=mask, other=0.0).to(
+         tl.float32
+@@ -494,7 +496,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
+         )
+ 
+     if USE_PDL:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+     gate_val = tl.sigmoid(tl.sum(h * w, axis=0))
+     result = gate_val * s
+diff --git a/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py b/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+index 9449a3a..dacbc19 100644
+--- a/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
++++ b/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+@@ -10,6 +10,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ 
+ PAD_SLOT_ID = -1
+@@ -646,8 +648,8 @@ def _causal_conv1d_update_kernel(
+ ):
+     # ruff: noqa: E501
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_wait()
++        gdc_launch_dependents()
+ 
+     idx_seq = tl.program_id(0)
+     if idx_seq >= batch:
+diff --git a/python/sglang/kernels/ops/mamba/triton_ops/mamba_ssm.py b/python/sglang/kernels/ops/mamba/triton_ops/mamba_ssm.py
+index d58c879..70dfdb1 100644
+--- a/python/sglang/kernels/ops/mamba/triton_ops/mamba_ssm.py
++++ b/python/sglang/kernels/ops/mamba/triton_ops/mamba_ssm.py
+@@ -11,6 +11,8 @@ import triton
+ import triton.language as tl
+ from packaging import version
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ 
+ PAD_SLOT_ID = -1
+@@ -164,7 +166,7 @@ def _selective_scan_update_kernel(
+     USE_GDC: tl.constexpr = False,
+ ):
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+ 
+     pid_m = tl.program_id(axis=0)
+     pid_b = tl.program_id(axis=1)
+@@ -345,7 +347,7 @@ def _selective_scan_update_kernel(
+         tl.store(state_ptrs, state_to_store, mask=mask)
+ 
+     if USE_GDC:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+ 
+ def selective_state_update(
+diff --git a/python/sglang/kernels/triton_pdl.py b/python/sglang/kernels/triton_pdl.py
+new file mode 100644
+index 0000000..57c8098
+--- /dev/null
++++ b/python/sglang/kernels/triton_pdl.py
+@@ -0,0 +1,17 @@
++"""PDL intrinsics used by Triton kernels with a non-PDL specialization."""
++
++import triton
++import triton.language as tl
++
++try:
++    from triton.language.extra.cuda import gdc_launch_dependents, gdc_wait
++except ImportError:
++    # Older Triton dependency scanners resolve callees even in constexpr-dead
++    # branches. These backends launch with PDL disabled.
++    @triton.jit
++    def gdc_wait():
++        tl.static_assert(False, "PDL requires Triton CUDA GDC intrinsics")
++
++    @triton.jit
++    def gdc_launch_dependents():
++        tl.static_assert(False, "PDL requires Triton CUDA GDC intrinsics")
+diff --git a/python/sglang/srt/batch_invariant_ops/batch_invariant_ops.py b/python/sglang/srt/batch_invariant_ops/batch_invariant_ops.py
+index 509bd41..f40d5d2 100644
+--- a/python/sglang/srt/batch_invariant_ops/batch_invariant_ops.py
++++ b/python/sglang/srt/batch_invariant_ops/batch_invariant_ops.py
+@@ -10,6 +10,7 @@ import triton
+ import triton.language as tl
+ 
+ from sglang.srt.layers.deep_gemm_wrapper.configurer import ENABLE_JIT_DEEPGEMM
++from sglang.srt.utils import is_maca
+ from sglang.srt.utils import is_npu
+ from sglang.srt.utils.common import (
+     calc_diff,
+@@ -110,7 +111,7 @@ def matmul_kernel_persistent(
+     offs_k_for_mask = tl.arange(0, BLOCK_SIZE_K)
+     num_pid_in_group = GROUP_SIZE_M * num_pid_n
+ 
+-    for tile_id in tl.range(start_pid, num_tiles, NUM_SMS, flatten=True):
++    for tile_id in tl.range(start_pid, num_tiles, NUM_SMS):
+         pid_m, pid_n = _compute_pid(
+             tile_id, num_pid_in_group, num_pid_m, GROUP_SIZE_M, NUM_SMS
+         )
+@@ -224,6 +225,16 @@ def _matmul_persistent_triton(
+             "num_warps": 8,
+         },
+     }
++    if is_maca():
++        # C500 provides 64 KiB of shared memory per workgroup.
++        configs[a.dtype] = dict(
++            BLOCK_SIZE_M=32,
++            BLOCK_SIZE_N=64,
++            BLOCK_SIZE_K=32,
++            GROUP_SIZE_M=8,
++            num_stages=1,
++            num_warps=4,
++        )
+     # print(a.device, b.device, c.device)
+     matmul_kernel_persistent[grid](
+         a,
+@@ -666,7 +677,7 @@ def bmm_kernel_persistent(
+     num_pid_in_group = GROUP_SIZE_M * num_pid_n
+ 
+     # Process tiles in a deterministic order: batch-major ordering
+-    for tile_id in tl.range(start_pid, num_tiles_total, NUM_SMS, flatten=True):
++    for tile_id in tl.range(start_pid, num_tiles_total, NUM_SMS):
+         # Decompose tile_id into batch and within-batch tile
+         batch_idx = tile_id // num_tiles_per_batch
+         tile_in_batch = tile_id % num_tiles_per_batch
+diff --git a/python/sglang/srt/layers/activation.py b/python/sglang/srt/layers/activation.py
+index b620fd7..f13d44c 100644
+--- a/python/sglang/srt/layers/activation.py
++++ b/python/sglang/srt/layers/activation.py
+@@ -40,6 +40,7 @@ from sglang.srt.utils import (
+     is_cpu,
+     is_cuda,
+     is_hip,
++    is_maca,
+     is_musa,
+     is_npu,
+     is_xpu,
+@@ -83,6 +84,8 @@ if _is_cuda:
+     _jit_act_max_vec_bytes: Optional[int] = None
+ 
+     def _jit_act_supported(out: torch.Tensor) -> bool:
++        if is_maca():
++            return False
+         global _jit_act_max_vec_bytes
+         if _jit_act_max_vec_bytes is None:
+             major, _ = torch.cuda.get_device_capability()
+diff --git a/python/sglang/srt/layers/attention/mamba/causal_conv1d.py b/python/sglang/srt/layers/attention/mamba/causal_conv1d.py
+index 31dda54..bd1f138 100644
+--- a/python/sglang/srt/layers/attention/mamba/causal_conv1d.py
++++ b/python/sglang/srt/layers/attention/mamba/causal_conv1d.py
+@@ -18,12 +18,12 @@ from sglang.kernels.ops.mamba.causal_conv1d_triton import (
+ from sglang.kernels.ops.mamba.causal_conv1d_triton import (
+     causal_conv1d_update as _causal_conv1d_update_triton,
+ )
+-from sglang.srt.utils import is_cuda
++from sglang.srt.utils import is_cuda, is_maca
+ 
+ # The compiled causal conv1d is CUDA-only -- the sgl_kernel wheel never built it
+ # for ROCm / MUSA either, so the old import probe always fell through to Triton
+ # there. Select that fallback directly instead of via a failed import.
+-_HAS_CONV1D_KERNEL = is_cuda()
++_HAS_CONV1D_KERNEL = is_cuda() and not is_maca()
+ 
+ if _HAS_CONV1D_KERNEL:
+     from sglang.kernels.ops.mamba import (
+diff --git a/python/sglang/srt/layers/attention/triton_backend.py b/python/sglang/srt/layers/attention/triton_backend.py
+index 33f76e2..051e2a8 100644
+--- a/python/sglang/srt/layers/attention/triton_backend.py
++++ b/python/sglang/srt/layers/attention/triton_backend.py
+@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING, List, Optional
+ 
+ import torch
+ import triton
++import triton.language as tl
+ 
++from sglang.kernels.jit.utils import is_arch_support_pdl
+ from sglang.kernels.ops.attention.metadata import get_num_kv_splits_triton
+ from sglang.kernels.ops.attention.mla_kv_pack_quantize_fp8 import (
+     mla_kv_pack_quantize_fp8,
+@@ -62,15 +64,41 @@ _is_hip = is_hip()
+ _is_gfx942 = is_gfx942_supported()
+ _is_xpu = is_xpu()
+ 
+-if _is_cuda:
+-    from sgl_kernel.utils import is_arch_support_pdl
+-
+ if TYPE_CHECKING:
+     from sglang.srt.layers.radix_attention import RadixAttention
+     from sglang.srt.model_executor.model_runner import ModelRunner
+     from sglang.srt.speculative.spec_info import SpecInput
+ 
+ 
++@triton.jit
++def _write_tree_verify_mask(
++    tree, prefix_lens, mask_indptr, output,
++    WIDTH: tl.constexpr, TILE: tl.constexpr,
++):
++    request = tl.program_id(0)
++    row = tl.program_id(1)
++    column = tl.program_id(2) * TILE + tl.arange(0, TILE)
++    prefix = tl.load(prefix_lens + request)
++    stride = prefix + WIDTH
++    ancestor = tl.load(
++        tree + (request * WIDTH + row) * WIDTH + column - prefix,
++        mask=(column >= prefix) & (column < stride),
++        other=0,
++    )
++    start = tl.load(mask_indptr + request)
++    tl.store(output + start + row * stride + column,
++             (column < prefix) | (ancestor != 0), mask=column < stride)
++
++
++def _pack_tree_verify_mask(tree_mask: torch.Tensor, prefix_lens: torch.Tensor) -> torch.Tensor:
++    """Pack rows over the full cached prefix and each node's tree ancestors."""
++    width = tree_mask.shape[-1]
++    return torch.cat([
++        torch.cat((rows.new_ones((width, length)), rows), dim=1).flatten()
++        for length, rows in zip(prefix_lens.tolist(), tree_mask)
++    ])
++
++
+ _MLA_DECODE_MIN_BLOCK_KV = 32
+ 
+ 
+@@ -601,16 +629,30 @@ class TritonAttnBackend(AttentionBackend):
+         custom_mask = (
+             self._verify_mask.buffer if self._verify_mask is not None else None
+         )
+-        if (
+-            spec_info is not None
+-            and getattr(spec_info, "custom_mask", None) is not None
+-        ):
++        if getattr(spec_info, "tree_mask", None) is not None:
++            tree_mask = spec_info.tree_mask
++            if tree_mask.shape[0] != bs:
++                raise NotImplementedError("Padded Triton tree graph replay is unsupported")
++            if custom_mask is None:
++                raise RuntimeError("Triton tree graph requires a captured verify mask")
++            if not tree_mask.is_contiguous():
++                tree_mask = tree_mask.contiguous()
++            mask_indptr = self.mask_indptr[: bs + 1]
++            torch.cumsum(
++                num_draft_tokens * (seq_lens[:bs] + num_draft_tokens),
++                dim=0, out=mask_indptr[1:],
++            )
++            _write_tree_verify_mask[
++                (bs, num_draft_tokens, triton.cdiv(self.max_context_len + num_draft_tokens, 256))
++            ](tree_mask, seq_lens, mask_indptr, custom_mask, num_draft_tokens, 256)
++        elif getattr(spec_info, "custom_mask", None) is not None:
+             custom_mask[: spec_info.custom_mask.shape[0]] = spec_info.custom_mask
+         else:
+             custom_mask = None
+-        seq_mask_len = num_draft_tokens * (seq_lens + num_draft_tokens)
+-        mask_indptr = self.mask_indptr[: bs + 1]
+-        mask_indptr[1 : bs + 1] = torch.cumsum(seq_mask_len, dim=0)
++        if getattr(spec_info, "tree_mask", None) is None:
++            seq_mask_len = num_draft_tokens * (seq_lens + num_draft_tokens)
++            mask_indptr = self.mask_indptr[: bs + 1]
++            mask_indptr[1 : bs + 1] = torch.cumsum(seq_mask_len, dim=0)
+         return (
+             qo_indptr,
+             kv_indptr,
+@@ -938,6 +980,10 @@ class TritonAttnBackend(AttentionBackend):
+                 )
+ 
+             custom_mask = spec_info.custom_mask
++            if getattr(spec_info, "tree_mask", None) is not None:
++                custom_mask = _pack_tree_verify_mask(
++                    spec_info.tree_mask[:bs], forward_batch.seq_lens[:bs]
++                )
+             seq_mask_len = num_draft_tokens * (
+                 forward_batch.seq_lens + num_draft_tokens
+             )
+diff --git a/python/sglang/srt/layers/attention/vision.py b/python/sglang/srt/layers/attention/vision.py
+index bff80a1..4a0b5f8 100644
+--- a/python/sglang/srt/layers/attention/vision.py
++++ b/python/sglang/srt/layers/attention/vision.py
+@@ -50,8 +50,6 @@ _is_cpu_amx_available = cpu_has_amx_support()
+ _is_xpu = is_xpu()
+ 
+ if _is_cuda:
+-    from flashinfer.prefill import cudnn_batch_prefill_with_kv_cache
+-
+     from sglang.kernels.ops.attention.flash_attention import flash_attn_varlen_func
+ 
+     def flash_attn_func(*args, ver: int = 3, **kwargs):
+@@ -743,6 +741,8 @@ class VisionFlashInferAttention(nn.Module):
+         _, _, head_size = q.shape
+         scale = softmax_scale if softmax_scale is not None else head_size**-0.5
+ 
++        from flashinfer.prefill import cudnn_batch_prefill_with_kv_cache
++
+         output, _ = cudnn_batch_prefill_with_kv_cache(
+             q,
+             k,
+diff --git a/python/sglang/srt/layers/layernorm.py b/python/sglang/srt/layers/layernorm.py
+index 5bb4533..670e1c2 100644
+--- a/python/sglang/srt/layers/layernorm.py
++++ b/python/sglang/srt/layers/layernorm.py
+@@ -41,12 +41,14 @@ from sglang.srt.utils import (
+     is_flashinfer_available,
+     is_gfx1250_supported,
+     is_hip,
++    is_maca,
+     is_musa,
+     is_npu,
+     is_xpu,
+ )
+ 
+ _is_cuda = is_cuda()
++_is_maca = is_maca()
+ _is_flashinfer_available = is_flashinfer_available()
+ _is_hip = is_hip()
+ _is_musa = is_musa()
+@@ -99,6 +101,7 @@ if _is_cuda or _is_xpu or _is_musa:
+         _flashinfer_layernorm_available = False
+         _flashinfer_rmsnorm_quant_available = False
+ 
++if (_is_cuda or _is_xpu or _is_musa) and not _is_maca:
+     from sgl_kernel import (
+         fused_add_rmsnorm,
+         gemma_fused_add_rmsnorm,
+@@ -484,7 +487,7 @@ class RMSNorm(BaseFusedOp):
+                 except ImportError:
+                     self._fused_pad_kernel = None
+             self._forward_method = self.forward_aiter
+-        if force_native:
++        if force_native or _is_maca:
+             self._forward_method = self.forward_native
+ 
+     def forward_cuda(
+@@ -1136,6 +1139,8 @@ class GemmaRMSNorm(BaseFusedOp):
+         residual: Optional[torch.Tensor] = None,
+         post_residual_addition: Optional[torch.Tensor] = None,
+     ) -> Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
++        if _is_maca:
++            return self.forward_native(x, residual, post_residual_addition)
+         return self._forward_impl(x, residual, post_residual_addition)
+ 
+     def forward_hip(
+@@ -1307,6 +1312,8 @@ class Gemma3RMSNorm(BaseFusedOp):
+         return self.forward_native(x)
+ 
+     def forward_cuda(self, x, residual: Optional[torch.Tensor] = None):
++        if _is_maca:
++            return self.forward_native(x, residual)
+         if residual is not None:
+             # The decoder residual is token-major and contiguous. The fused
+             # kernel updates both tensors in place: x becomes the normalized
+@@ -1397,6 +1404,8 @@ class Gemma4RMSNorm(BaseFusedOp):
+         return self.forward_native(x)
+ 
+     def forward_cuda(self, x: torch.Tensor) -> torch.Tensor:
++        if _is_maca:
++            return self.forward_native(x)
+         if x.numel() == 0:
+             return x
+         needs_reshape = x.dim() != 2
+diff --git a/python/sglang/srt/layers/moe/moe_runner/triton_utils/fused_moe.py b/python/sglang/srt/layers/moe/moe_runner/triton_utils/fused_moe.py
+index ce665e9..6fdc20a 100644
+--- a/python/sglang/srt/layers/moe/moe_runner/triton_utils/fused_moe.py
++++ b/python/sglang/srt/layers/moe/moe_runner/triton_utils/fused_moe.py
+@@ -57,8 +57,6 @@ _is_musa = is_musa()
+ 
+ 
+ if _is_cuda:
+-    from sgl_kernel import moe_sum_reduce
+-
+     from sglang.kernels.ops.activation.activation import gelu_and_mul, silu_and_mul
+ elif _is_cpu and _is_cpu_amx_available:
+     pass
+@@ -900,7 +898,9 @@ def _fused_moe_kernel_sequence(
+                         routed_scaling_factor,
+                     )
+             else:
+-                moe_sum_reduce(
++                from sgl_kernel import moe_sum_reduce as cuda_moe_sum_reduce
++
++                cuda_moe_sum_reduce(
+                     intermediate_cache3.view(*intermediate_cache3.shape),
+                     out_hidden_states,
+                     routed_scaling_factor,
+diff --git a/python/sglang/srt/layers/quantization/compressed_tensors/schemes/compressed_tensors_w8a8_int8.py b/python/sglang/srt/layers/quantization/compressed_tensors/schemes/compressed_tensors_w8a8_int8.py
+index e6c4fae..cbd8dbf 100644
+--- a/python/sglang/srt/layers/quantization/compressed_tensors/schemes/compressed_tensors_w8a8_int8.py
++++ b/python/sglang/srt/layers/quantization/compressed_tensors/schemes/compressed_tensors_w8a8_int8.py
+@@ -21,14 +21,9 @@ from sglang.srt.layers.quantization.compressed_tensors.schemes import (
+     CompressedTensorsLinearScheme,
+ )
+ from sglang.srt.layers.quantization.utils import requantize_with_max_scale
+-from sglang.srt.utils import is_cuda
+ 
+ __all__ = ["CompressedTensorsW8A8Int8", "NPUCompressedTensorsW8A8Int8"]
+ 
+-_is_cuda = is_cuda()
+-if _is_cuda:
+-    from sgl_kernel import int8_scaled_mm
+-
+ 
+ class CompressedTensorsW8A8Int8(CompressedTensorsLinearScheme):
+     def __init__(
+@@ -170,6 +165,8 @@ class CompressedTensorsW8A8Int8(CompressedTensorsLinearScheme):
+     def apply_weights(
+         self, layer: torch.nn.Module, x: torch.Tensor, bias: Optional[torch.Tensor]
+     ) -> torch.Tensor:
++        from sgl_kernel import int8_scaled_mm
++
+         # TODO: add cutlass_scaled_mm_azp support
+         x_q, x_scale = per_token_quant_int8(x)
+ 
+diff --git a/python/sglang/srt/layers/quantization/fp8_utils.py b/python/sglang/srt/layers/quantization/fp8_utils.py
+index d4ae586..fefa8b8 100755
+--- a/python/sglang/srt/layers/quantization/fp8_utils.py
++++ b/python/sglang/srt/layers/quantization/fp8_utils.py
+@@ -238,8 +238,6 @@ if _is_cuda:
+         N = mat_b.shape[-1]
+         return mat_a.new_empty((M, N), dtype=out_dtype)
+ 
+-    from flashinfer import bmm_fp8 as _raw_bmm_fp8_batched
+-
+     @register_custom_op(op_name="flashinfer_bmm_fp8_batched", mutates_args=["out"])
+     def _bmm_fp8_batched_op(
+         A: torch.Tensor,
+@@ -248,6 +246,8 @@ if _is_cuda:
+         A_scale: torch.Tensor,
+         B_scale: torch.Tensor,
+     ) -> None:
++        from flashinfer import bmm_fp8 as _raw_bmm_fp8_batched
++
+         _raw_bmm_fp8_batched(A, B, A_scale, B_scale, out.dtype, out)
+ 
+     def bmm_fp8(
+diff --git a/python/sglang/srt/layers/sampler.py b/python/sglang/srt/layers/sampler.py
+index d5ee8d8..1b84ece 100644
+--- a/python/sglang/srt/layers/sampler.py
++++ b/python/sglang/srt/layers/sampler.py
+@@ -33,24 +33,6 @@ from sglang.srt.utils.common import (
+     is_npu,
+ )
+ 
+-if is_cuda():
+-    from flashinfer.sampling import (
+-        min_p_sampling_from_probs,
+-        top_k_top_p_sampling_from_probs,
+-    )
+-    from sgl_kernel import (
+-        top_k_renorm_prob,
+-        top_p_renorm_prob,
+-    )
+-
+-if is_musa():
+-    from sgl_kernel import (
+-        min_p_sampling_from_probs,
+-        top_k_renorm_prob,
+-        top_k_top_p_sampling_from_probs,
+-        top_p_renorm_prob,
+-    )
+-
+ _is_hip = is_hip()
+ _use_aiter = get_bool_env_var("SGLANG_USE_AITER") and is_hip()
+ if _use_aiter:
+@@ -355,6 +337,20 @@ class Sampler(nn.Module):
+         else:
+             backend = get_exec().kernel.sampling_backend
+             if backend == "flashinfer":
++                if is_cuda():
++                    from flashinfer.sampling import (
++                        min_p_sampling_from_probs,
++                        top_k_top_p_sampling_from_probs,
++                    )
++                    from sgl_kernel import top_k_renorm_prob, top_p_renorm_prob
++                else:
++                    from sgl_kernel import (
++                        min_p_sampling_from_probs,
++                        top_k_renorm_prob,
++                        top_k_top_p_sampling_from_probs,
++                        top_p_renorm_prob,
++                    )
++
+                 assert sampling_info.sampling_seed is None, (
+                     "Sampling seed is not supported for flashinfer backend"
+                 )
+diff --git a/python/sglang/srt/mem_cache/memory_pool_host.py b/python/sglang/srt/mem_cache/memory_pool_host.py
+index c701dc1..af35208 100644
+--- a/python/sglang/srt/mem_cache/memory_pool_host.py
++++ b/python/sglang/srt/mem_cache/memory_pool_host.py
+@@ -21,15 +21,7 @@ _is_npu = is_npu()
+ _is_xpu = is_xpu()
+ _is_mps = is_mps()
+ if _is_cuda or _is_hip:
+-    from sgl_kernel.kvcacheio import (
+-        transfer_kv_all_layer_direct_lf_pf,
+-        transfer_kv_all_layer_mla,
+-        transfer_kv_all_layer_mla_lf_pf,
+-        transfer_kv_direct,
+-        transfer_kv_per_layer_direct_pf_lf,
+-        transfer_kv_per_layer_mla,
+-        transfer_kv_per_layer_mla_pf_lf,
+-    )
++    from sgl_kernel import kvcacheio
+ 
+ if _is_npu:
+     from sgl_kernel_npu.kvcacheio import TransferDirection, transfer_kv_dim_exchange
+@@ -444,7 +436,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+         host_rows = self._to_page_indices(host_indices)
+         device_rows = self._to_page_indices(device_indices)
+         if io_backend == "kernel" and self.layout == "layer_first":
+-            transfer_kv_all_layer_mla(
++            kvcacheio.transfer_kv_all_layer_mla(
+                 src_layers=self.device_ptrs,
+                 dst_layers=self.data_ptrs,
+                 src_indices=device_rows,
+@@ -464,7 +456,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+                     element_size=self.item_bytes,
+                 )
+             else:
+-                transfer_kv_all_layer_mla_lf_pf(
++                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
+                     src_layers=self.device_ptrs,
+                     dst=self.kv_buffer,
+                     src_indices=device_rows,
+@@ -474,7 +466,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+                     num_layers=self.layer_num,
+                 )
+         elif io_backend == "direct" and self.layout == "layer_first":
+-            transfer_kv_direct(
++            kvcacheio.transfer_kv_direct(
+                 src_layers=self.device_buffers,
+                 dst_layers=self.data_refs,
+                 src_indices=device_rows,
+@@ -482,7 +474,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+                 page_size=1,
+             )
+         elif io_backend == "direct" and self.layout == "page_first_direct":
+-            transfer_kv_all_layer_direct_lf_pf(
++            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                 src_ptrs=self.device_buffers,
+                 dst_ptrs=[self.kv_buffer],
+                 src_indices=device_rows,
+@@ -552,7 +544,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+         device_rows = self._to_page_indices(device_indices)
+ 
+         if io_backend == "kernel" and self.layout == "layer_first":
+-            transfer_kv_per_layer_mla(
++            kvcacheio.transfer_kv_per_layer_mla(
+                 src=self.data_refs[layer_id],
+                 dst=self.device_buffers[layer_id],
+                 src_indices=host_rows,
+@@ -560,7 +552,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+                 item_size=self.item_bytes,
+             )
+         elif io_backend == "kernel" and self.layout == "page_first":
+-            transfer_kv_per_layer_mla_pf_lf(
++            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
+                 src=self.kv_buffer,
+                 dst=self.device_buffers[layer_id],
+                 src_indices=host_rows,
+@@ -570,7 +562,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+                 src_layout_dim=self.layer_num * self.item_bytes,
+             )
+         elif io_backend == "direct" and self.layout == "layer_first":
+-            transfer_kv_direct(
++            kvcacheio.transfer_kv_direct(
+                 src_layers=[self.data_refs[layer_id]],
+                 dst_layers=[self.device_buffers[layer_id]],
+                 src_indices=host_rows,
+@@ -578,7 +570,7 @@ class DeepSeekV4PagedHostPool(HiSparseHostPoolMixin, HostKVCache):
+                 page_size=1,
+             )
+         elif io_backend == "direct" and self.layout == "page_first_direct":
+-            transfer_kv_per_layer_direct_pf_lf(
++            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                 src_ptrs=[self.kv_buffer],
+                 dst_ptrs=[self.device_buffers[layer_id]],
+                 src_indices=host_rows,
+@@ -926,7 +918,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+         device_rows = self._to_page_indices(device_indices)
+         if io_backend == "kernel" and self.layout == "layer_first":
+             assert self.data_ptrs is not None
+-            transfer_kv_all_layer_mla(
++            kvcacheio.transfer_kv_all_layer_mla(
+                 src_layers=self.device_ptrs,
+                 dst_layers=self.data_ptrs,
+                 src_indices=device_rows,
+@@ -946,7 +938,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+                     element_size=self.state_page_bytes,
+                 )
+             else:
+-                transfer_kv_all_layer_mla_lf_pf(
++                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
+                     src_layers=self.device_ptrs,
+                     dst=self.kv_buffer,
+                     src_indices=device_rows,
+@@ -956,7 +948,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+                     num_layers=self.layer_num,
+                 )
+         elif io_backend == "direct" and self.layout == "layer_first":
+-            transfer_kv_direct(
++            kvcacheio.transfer_kv_direct(
+                 src_layers=self.device_page_views,
+                 dst_layers=self.data_refs,
+                 src_indices=device_rows,
+@@ -964,7 +956,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+                 page_size=1,
+             )
+         elif io_backend == "direct" and self.layout == "page_first_direct":
+-            transfer_kv_all_layer_direct_lf_pf(
++            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                 src_ptrs=self.device_page_views,
+                 dst_ptrs=[self.kv_buffer],
+                 src_indices=device_rows,
+@@ -1021,7 +1013,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+         host_rows = self._to_page_indices(host_indices)
+         device_rows = self._to_page_indices(device_indices)
+         if io_backend == "kernel" and self.layout == "layer_first":
+-            transfer_kv_per_layer_mla(
++            kvcacheio.transfer_kv_per_layer_mla(
+                 src=self.data_refs[layer_id],
+                 dst=self.device_page_views[layer_id],
+                 src_indices=host_rows,
+@@ -1029,7 +1021,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+                 item_size=self.state_page_bytes,
+             )
+         elif io_backend == "kernel" and self.layout == "page_first":
+-            transfer_kv_per_layer_mla_pf_lf(
++            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
+                 src=self.kv_buffer,
+                 dst=self.device_page_views[layer_id],
+                 src_indices=host_rows,
+@@ -1039,7 +1031,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+                 src_layout_dim=self.layer_num * self.state_page_bytes,
+             )
+         elif io_backend == "direct" and self.layout == "layer_first":
+-            transfer_kv_direct(
++            kvcacheio.transfer_kv_direct(
+                 src_layers=[self.data_refs[layer_id]],
+                 dst_layers=[self.device_page_views[layer_id]],
+                 src_indices=host_rows,
+@@ -1047,7 +1039,7 @@ class DeepSeekV4StateHostPool(HostKVCache):
+                 page_size=1,
+             )
+         elif io_backend == "direct" and self.layout == "page_first_direct":
+-            transfer_kv_per_layer_direct_pf_lf(
++            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                 src_ptrs=[self.kv_buffer],
+                 dst_ptrs=[self.device_page_views[layer_id]],
+                 src_indices=host_rows,
+diff --git a/python/sglang/srt/mem_cache/pool_host/dsa.py b/python/sglang/srt/mem_cache/pool_host/dsa.py
+index 4e6ab2f..6f43b61 100644
+--- a/python/sglang/srt/mem_cache/pool_host/dsa.py
++++ b/python/sglang/srt/mem_cache/pool_host/dsa.py
+@@ -34,15 +34,7 @@ _is_npu = is_npu()
+ _is_xpu = is_xpu()
+ _is_mps = is_mps()
+ if _is_cuda or _is_hip:
+-    from sgl_kernel.kvcacheio import (
+-        transfer_kv_all_layer_direct_lf_pf,
+-        transfer_kv_all_layer_mla,
+-        transfer_kv_all_layer_mla_lf_pf,
+-        transfer_kv_direct,
+-        transfer_kv_per_layer_direct_pf_lf,
+-        transfer_kv_per_layer_mla,
+-        transfer_kv_per_layer_mla_pf_lf,
+-    )
++    from sgl_kernel import kvcacheio
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -258,7 +250,7 @@ class DSAIndexerPoolHost(HostKVCache):
+         use_kernel = io_backend == "kernel" and self.indexer_page_stride_size % 8 == 0
+         if use_kernel:
+             if self.layout == "layer_first":
+-                transfer_kv_per_layer_mla(
++                kvcacheio.transfer_kv_per_layer_mla(
+                     src=self.index_k_with_scale_buffer[host_layer_id],
+                     dst=device_pool.index_k_with_scale_buffer[device_layer_id],
+                     src_indices=host_page_indices,
+@@ -266,7 +258,7 @@ class DSAIndexerPoolHost(HostKVCache):
+                     item_size=self.indexer_page_stride_size,
+                 )
+             elif self.layout == "page_first":
+-                transfer_kv_per_layer_mla_pf_lf(
++                kvcacheio.transfer_kv_per_layer_mla_pf_lf(
+                     src=self.index_k_with_scale_buffer,
+                     dst=device_pool.index_k_with_scale_buffer[device_layer_id],
+                     src_indices=host_page_indices,
+@@ -279,7 +271,7 @@ class DSAIndexerPoolHost(HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=[self.index_k_with_scale_buffer[host_layer_id]],
+                     dst_layers=[device_pool.index_k_with_scale_buffer[device_layer_id]],
+                     src_indices=host_page_indices,
+@@ -287,7 +279,7 @@ class DSAIndexerPoolHost(HostKVCache):
+                     page_size=1,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_per_layer_direct_pf_lf(
++                kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                     src_ptrs=[self.index_k_with_scale_buffer],
+                     dst_ptrs=[device_pool.index_k_with_scale_buffer[device_layer_id]],
+                     src_indices=host_page_indices,
+@@ -323,7 +315,7 @@ class DSAIndexerPoolHost(HostKVCache):
+         use_kernel = io_backend == "kernel" and self.indexer_page_stride_size % 8 == 0
+         if use_kernel:
+             if self.layout == "layer_first":
+-                transfer_kv_per_layer_mla(
++                kvcacheio.transfer_kv_per_layer_mla(
+                     src=device_pool.index_k_with_scale_buffer[device_layer_id],
+                     dst=self.index_k_with_scale_buffer[host_layer_id],
+                     src_indices=device_page_indices,
+@@ -339,7 +331,7 @@ class DSAIndexerPoolHost(HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=[device_pool.index_k_with_scale_buffer[device_layer_id]],
+                     dst_layers=[self.index_k_with_scale_buffer[host_layer_id]],
+                     src_indices=device_page_indices,
+@@ -384,7 +376,7 @@ class DSAIndexerPoolHost(HostKVCache):
+         use_kernel = io_backend == "kernel" and self.indexer_page_stride_size % 8 == 0
+         if use_kernel:
+             if self.layout == "layer_first":
+-                transfer_kv_all_layer_mla(
++                kvcacheio.transfer_kv_all_layer_mla(
+                     src_layers=self.index_k_device_ptrs,
+                     dst_layers=self.index_k_data_ptrs,
+                     src_indices=device_page_indices,
+@@ -404,7 +396,7 @@ class DSAIndexerPoolHost(HostKVCache):
+                         element_size=self.indexer_page_stride_size,
+                     )
+                 else:
+-                    transfer_kv_all_layer_mla_lf_pf(
++                    kvcacheio.transfer_kv_all_layer_mla_lf_pf(
+                         src_layers=self.index_k_device_ptrs,
+                         dst=self.index_k_with_scale_buffer,
+                         src_indices=device_page_indices,
+@@ -417,7 +409,7 @@ class DSAIndexerPoolHost(HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=self.packed_device_index_buffers,
+                     dst_layers=self.index_k_data_refs,
+                     src_indices=device_page_indices,
+@@ -425,7 +417,7 @@ class DSAIndexerPoolHost(HostKVCache):
+                     page_size=1,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_all_layer_direct_lf_pf(
++                kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                     src_ptrs=self.packed_device_index_buffers,
+                     dst_ptrs=[self.index_k_with_scale_buffer],
+                     src_indices=device_page_indices,
+diff --git a/python/sglang/srt/mem_cache/pool_host/mamba.py b/python/sglang/srt/mem_cache/pool_host/mamba.py
+index 669d996..6374b55 100644
+--- a/python/sglang/srt/mem_cache/pool_host/mamba.py
++++ b/python/sglang/srt/mem_cache/pool_host/mamba.py
+@@ -23,12 +23,7 @@ from sglang.srt.utils import is_cuda, is_hip
+ _is_cuda = is_cuda()
+ _is_hip = is_hip()
+ if _is_cuda or _is_hip:
+-    from sgl_kernel.kvcacheio import (
+-        transfer_kv_all_layer_direct_lf_pf,
+-        transfer_kv_direct,
+-        transfer_kv_per_layer_direct_pf_lf,
+-        transfer_kv_per_layer_mla,
+-    )
++    from sgl_kernel import kvcacheio
+ if _is_cuda or _is_hip:
+     from sglang.kernels.ops.mamba.transfer_mamba import (
+         transfer_kv_mamba_lf_pf,
+@@ -306,7 +301,7 @@ class MambaPoolHost(HostKVCache):
+             # TODO: Rename the interface for clarity.
+             # Here, transfer_kv_per_layer_mla is reused to transfer the Mamba state.
+             # This has nothing to do with MLA; it's only reused because this interface happens to transfer a single Pool.
+-            transfer_kv_per_layer_mla(
++            kvcacheio.transfer_kv_per_layer_mla(
+                 src=src,
+                 dst=dst,
+                 src_indices=src_indices,
+@@ -314,7 +309,7 @@ class MambaPoolHost(HostKVCache):
+                 item_size=MambaPoolHost._item_size_per_index(src),
+             )
+         elif io_backend == "direct":
+-            transfer_kv_direct(
++            kvcacheio.transfer_kv_direct(
+                 src_layers=[src],
+                 dst_layers=[dst],
+                 src_indices=src_indices,
+@@ -353,7 +348,7 @@ class MambaPoolHost(HostKVCache):
+                 src_layout_dim=item_size * num_layers,
+             )
+         elif io_backend == "direct":
+-            transfer_kv_per_layer_direct_pf_lf(
++            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                 src_ptrs=[src],
+                 dst_ptrs=[dst],
+                 src_indices=src_indices,
+@@ -397,7 +392,7 @@ class MambaPoolHost(HostKVCache):
+             )
+         elif io_backend == "direct":
+             src_ptrs = [src_layers[i] for i in range(num_layers)]
+-            transfer_kv_all_layer_direct_lf_pf(
++            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                 src_ptrs=src_ptrs,
+                 dst_ptrs=[dst],
+                 src_indices=src_indices,
+diff --git a/python/sglang/srt/mem_cache/pool_host/mha.py b/python/sglang/srt/mem_cache/pool_host/mha.py
+index 8a3d488..e0133ef 100644
+--- a/python/sglang/srt/mem_cache/pool_host/mha.py
++++ b/python/sglang/srt/mem_cache/pool_host/mha.py
+@@ -47,20 +47,7 @@ _is_npu = is_npu()
+ _is_xpu = is_xpu()
+ _is_mps = is_mps()
+ if _is_cuda or _is_hip:
+-    from sgl_kernel.kvcacheio import (
+-        transfer_kv_all_layer,
+-        transfer_kv_all_layer_direct_lf_pf,
+-        transfer_kv_all_layer_lf_pf,
+-        transfer_kv_all_layer_lf_ph,
+-        transfer_kv_all_layer_mla_lf_pf,
+-        transfer_kv_direct,
+-        transfer_kv_per_layer,
+-        transfer_kv_per_layer_direct_pf_lf,
+-        transfer_kv_per_layer_mla,
+-        transfer_kv_per_layer_mla_pf_lf,
+-        transfer_kv_per_layer_pf_lf,
+-        transfer_kv_per_layer_ph_lf,
+-    )
++    from sgl_kernel import kvcacheio
+ if _is_npu:
+     from sgl_kernel_npu.kvcacheio import TransferDirection, transfer_kv_dim_exchange
+ 
+@@ -276,7 +263,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                         element_dim=self.element_dim,
+                     )
+                 else:
+-                    transfer_kv_per_layer(
++                    kvcacheio.transfer_kv_per_layer(
+                         src_k=self.k_buffer[host_layer_id],
+                         dst_k=device_pool.k_buffer[device_layer_id],
+                         src_v=self.v_buffer[host_layer_id],
+@@ -300,7 +287,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                         element_dim=self.element_dim,
+                     )
+                 else:
+-                    transfer_kv_per_layer_pf_lf(
++                    kvcacheio.transfer_kv_per_layer_pf_lf(
+                         src_k=self.k_buffer,
+                         dst_k=device_pool.k_buffer[device_layer_id],
+                         src_v=self.v_buffer,
+@@ -312,7 +299,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                         src_layout_dim=self.layout_dim,
+                     )
+             elif self.layout == "page_head":
+-                transfer_kv_per_layer_ph_lf(
++                kvcacheio.transfer_kv_per_layer_ph_lf(
+                     src_k=self.k_buffer,
+                     dst_k=device_pool.k_buffer[device_layer_id],
+                     src_v=self.v_buffer,
+@@ -329,7 +316,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=[
+                         self.k_buffer[host_layer_id],
+                         self.v_buffer[host_layer_id],
+@@ -343,7 +330,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                     page_size=self.page_size,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_per_layer_direct_pf_lf(
++                kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                     src_ptrs=[self.k_buffer, self.v_buffer],
+                     dst_ptrs=[
+                         device_pool.k_buffer[device_layer_id],
+@@ -426,7 +413,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                         element_size=self.element_dim * self.dtype.itemsize,
+                     )
+                 else:
+-                    transfer_kv_all_layer(
++                    kvcacheio.transfer_kv_all_layer(
+                         src_k_layers=device_k_data_ptrs,
+                         dst_k_layers=self.k_data_ptrs,
+                         src_v_layers=device_v_data_ptrs,
+@@ -450,7 +437,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                         page_size=self.page_size,
+                     )
+                 else:
+-                    transfer_kv_all_layer_lf_pf(
++                    kvcacheio.transfer_kv_all_layer_lf_pf(
+                         src_k_layers=device_k_data_ptrs,
+                         dst_k=self.k_buffer,
+                         src_v_layers=device_v_data_ptrs,
+@@ -462,7 +449,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                         num_layers=self.layer_num,
+                     )
+             elif self.layout == "page_head":
+-                transfer_kv_all_layer_lf_ph(
++                kvcacheio.transfer_kv_all_layer_lf_ph(
+                     src_k_layers=device_k_data_ptrs,
+                     dst_k=self.k_buffer,
+                     src_v_layers=device_v_data_ptrs,
+@@ -479,7 +466,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=device_kv_buffers,
+                     dst_layers=self.host_kv_data_refs,
+                     src_indices=device_indices,
+@@ -487,7 +474,7 @@ class MHATokenToKVPoolHost(HostKVCache):
+                     page_size=self.page_size,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_all_layer_direct_lf_pf(
++                kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                     src_ptrs=device_kv_buffers,
+                     dst_ptrs=[self.k_buffer, self.v_buffer],
+                     src_indices=device_indices,
+@@ -841,7 +828,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                         element_dim=self.element_dim,
+                     )
+                 else:
+-                    transfer_kv_per_layer_mla(
++                    kvcacheio.transfer_kv_per_layer_mla(
+                         src=self.k_buffer[layer_id],
+                         dst=device_pool.k_buffer[layer_id],
+                         src_indices=host_indices,
+@@ -858,7 +845,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                         element_dim=self.element_dim,
+                     )
+                 else:
+-                    transfer_kv_per_layer_mla_pf_lf(
++                    kvcacheio.transfer_kv_per_layer_mla_pf_lf(
+                         src=self.k_buffer,
+                         dst=device_pool.k_buffer[layer_id],
+                         src_indices=host_indices,
+@@ -871,7 +858,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=[self.k_buffer[layer_id]],
+                     dst_layers=[device_pool.k_buffer[layer_id]],
+                     src_indices=host_indices,
+@@ -879,7 +866,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                     page_size=self.page_size,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_per_layer_direct_pf_lf(
++                kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                     src_ptrs=[self.k_buffer],
+                     dst_ptrs=[device_pool.k_buffer[layer_id]],
+                     src_indices=host_indices,
+@@ -908,7 +895,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                         )
+                 else:
+                     for layer_id in range(self.layer_num):
+-                        transfer_kv_per_layer_mla(
++                        kvcacheio.transfer_kv_per_layer_mla(
+                             src=device_pool.k_buffer[layer_id],
+                             dst=self.k_buffer[layer_id],
+                             src_indices=device_indices,
+@@ -927,7 +914,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                         element_size=self.element_dim * self.dtype.itemsize,
+                     )
+                 else:
+-                    transfer_kv_all_layer_mla_lf_pf(
++                    kvcacheio.transfer_kv_all_layer_mla_lf_pf(
+                         src_layers=self.k_device_ptrs,
+                         dst=self.k_buffer,
+                         src_indices=device_indices,
+@@ -940,7 +927,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=device_pool.k_buffer,
+                     dst_layers=self.k_data_refs,
+                     src_indices=device_indices,
+@@ -948,7 +935,7 @@ class MHATokenToKOnlyPoolHost(HostKVCache):
+                     page_size=self.page_size,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_all_layer_direct_lf_pf(
++                kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                     src_ptrs=device_pool.k_buffer,
+                     dst_ptrs=[self.k_buffer],
+                     src_indices=device_indices,
+@@ -1194,7 +1181,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
+                     f"Unsupported layout for models with head_dim != v_head_dim "
+                     f"and io_backend='kernel': {self.layout}; expected 'page_first'."
+                 )
+-            transfer_kv_per_layer_mla_pf_lf(
++            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
+                 src=self.k_buffer,
+                 dst=device_pool.k_buffer[device_layer_id],
+                 src_indices=host_indices,
+@@ -1203,7 +1190,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
+                 item_size=self._k_token_stride_size(),
+                 src_layout_dim=self._k_layout_dim(),
+             )
+-            transfer_kv_per_layer_mla_pf_lf(
++            kvcacheio.transfer_kv_per_layer_mla_pf_lf(
+                 src=self.v_buffer,
+                 dst=device_pool.v_buffer[device_layer_id],
+                 src_indices=host_indices,
+@@ -1219,7 +1206,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
+                     f"and io_backend='direct': {self.layout}; expected "
+                     "'page_first_direct'."
+                 )
+-            transfer_kv_per_layer_direct_pf_lf(
++            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                 src_ptrs=[self.k_buffer],
+                 dst_ptrs=[device_pool.k_buffer[device_layer_id]],
+                 src_indices=host_indices,
+@@ -1227,7 +1214,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
+                 layer_id=host_layer_id,
+                 page_size=self.page_size,
+             )
+-            transfer_kv_per_layer_direct_pf_lf(
++            kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                 src_ptrs=[self.v_buffer],
+                 dst_ptrs=[device_pool.v_buffer[device_layer_id]],
+                 src_indices=host_indices,
+@@ -1274,7 +1261,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
+                     page_size=self.page_size,
+                 )
+             else:
+-                transfer_kv_all_layer_mla_lf_pf(
++                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
+                     src_layers=device_k_data_ptrs,
+                     dst=self.k_buffer,
+                     src_indices=device_indices,
+@@ -1283,7 +1270,7 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
+                     dst_layout_dim=self._k_layout_dim(),
+                     num_layers=self.layer_num,
+                 )
+-                transfer_kv_all_layer_mla_lf_pf(
++                kvcacheio.transfer_kv_all_layer_mla_lf_pf(
+                     src_layers=device_v_data_ptrs,
+                     dst=self.v_buffer,
+                     src_indices=device_indices,
+@@ -1299,14 +1286,14 @@ class AsymmetricMHATokenToKVPoolHost(MHATokenToKVPoolHost):
+                     f"and io_backend='direct': {self.layout}; expected "
+                     "'page_first_direct'."
+                 )
+-            transfer_kv_all_layer_direct_lf_pf(
++            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                 src_ptrs=device_k_buffers,
+                 dst_ptrs=[self.k_buffer],
+                 src_indices=device_indices,
+                 dst_indices=host_indices,
+                 page_size=self.page_size,
+             )
+-            transfer_kv_all_layer_direct_lf_pf(
++            kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                 src_ptrs=device_v_buffers,
+                 dst_ptrs=[self.v_buffer],
+                 src_indices=device_indices,
+diff --git a/python/sglang/srt/mem_cache/pool_host/mla.py b/python/sglang/srt/mem_cache/pool_host/mla.py
+index b63ca97..877390a 100644
+--- a/python/sglang/srt/mem_cache/pool_host/mla.py
++++ b/python/sglang/srt/mem_cache/pool_host/mla.py
+@@ -48,15 +48,7 @@ _is_npu = is_npu()
+ _is_xpu = is_xpu()
+ _is_mps = is_mps()
+ if _is_cuda or _is_hip:
+-    from sgl_kernel.kvcacheio import (
+-        transfer_kv_all_layer_direct_lf_pf,
+-        transfer_kv_all_layer_mla,
+-        transfer_kv_all_layer_mla_lf_pf,
+-        transfer_kv_direct,
+-        transfer_kv_per_layer_direct_pf_lf,
+-        transfer_kv_per_layer_mla,
+-        transfer_kv_per_layer_mla_pf_lf,
+-    )
++    from sgl_kernel import kvcacheio
+ if _is_npu:
+     from sgl_kernel_npu.kvcacheio import TransferDirection, transfer_kv_dim_exchange
+ 
+@@ -675,7 +667,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                         element_dim=self.kv_cache_dim,
+                     )
+                 else:
+-                    transfer_kv_per_layer_mla(
++                    kvcacheio.transfer_kv_per_layer_mla(
+                         src=self.kv_buffer[host_layer_id],
+                         dst=device_pool.kv_buffer[device_layer_id],
+                         src_indices=host_indices,
+@@ -692,7 +684,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                         element_dim=self.kv_cache_dim,
+                     )
+                 else:
+-                    transfer_kv_per_layer_mla_pf_lf(
++                    kvcacheio.transfer_kv_per_layer_mla_pf_lf(
+                         src=self.kv_buffer,
+                         dst=device_pool.kv_buffer[device_layer_id],
+                         src_indices=host_indices,
+@@ -705,7 +697,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=[self.kv_buffer[host_layer_id]],
+                     dst_layers=[device_pool.kv_buffer[device_layer_id]],
+                     src_indices=host_indices,
+@@ -713,7 +705,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                     page_size=self.page_size,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_per_layer_direct_pf_lf(
++                kvcacheio.transfer_kv_per_layer_direct_pf_lf(
+                     src_ptrs=[self.kv_buffer],
+                     dst_ptrs=[device_pool.kv_buffer[device_layer_id]],
+                     src_indices=host_indices,
+@@ -801,7 +793,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                         element_dim=self.kv_cache_dim,
+                     )
+                 else:
+-                    transfer_kv_per_layer_mla(
++                    kvcacheio.transfer_kv_per_layer_mla(
+                         src=device_pool.kv_buffer[device_layer_id],
+                         dst=self.kv_buffer[host_layer_id],
+                         src_indices=device_indices,
+@@ -828,7 +820,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                 )
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=[device_pool.kv_buffer[device_layer_id]],
+                     dst_layers=[self.kv_buffer[host_layer_id]],
+                     src_indices=device_indices,
+@@ -902,7 +894,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                         element_size=self.kv_cache_dim * self.dtype.itemsize,
+                     )
+                 else:
+-                    transfer_kv_all_layer_mla(
++                    kvcacheio.transfer_kv_all_layer_mla(
+                         src_layers=device_data_ptrs,
+                         dst_layers=self.data_ptrs,
+                         src_indices=device_indices,
+@@ -921,7 +913,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                         page_size=self.page_size,
+                     )
+                 else:
+-                    transfer_kv_all_layer_mla_lf_pf(
++                    kvcacheio.transfer_kv_all_layer_mla_lf_pf(
+                         src_layers=device_data_ptrs,
+                         dst=self.kv_buffer,
+                         src_indices=device_indices,
+@@ -934,7 +926,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                 raise ValueError(f"Unsupported layout: {self.layout}")
+         elif io_backend == "direct":
+             if self.layout == "layer_first":
+-                transfer_kv_direct(
++                kvcacheio.transfer_kv_direct(
+                     src_layers=device_kv_buffers,
+                     dst_layers=self.data_refs,
+                     src_indices=device_indices,
+@@ -942,7 +934,7 @@ class MLATokenToKVPoolHost(HiSparseHostPoolMixin, HostKVCache):
+                     page_size=self.page_size,
+                 )
+             elif self.layout == "page_first_direct":
+-                transfer_kv_all_layer_direct_lf_pf(
++                kvcacheio.transfer_kv_all_layer_direct_lf_pf(
+                     src_ptrs=device_kv_buffers,
+                     dst_ptrs=[self.kv_buffer],
+                     src_indices=device_indices,
+diff --git a/python/sglang/srt/models/qwen3_5.py b/python/sglang/srt/models/qwen3_5.py
+index d3691ea..01fd384 100644
+--- a/python/sglang/srt/models/qwen3_5.py
++++ b/python/sglang/srt/models/qwen3_5.py
+@@ -119,6 +119,7 @@ from sglang.srt.utils import (
+     is_cuda,
+     is_gfx95_supported,
+     is_hip,
++    is_maca,
+     is_npu,
+     is_xpu,
+     make_layers,
+@@ -1398,7 +1399,7 @@ class Qwen3_5AttentionDecoderLayer(nn.Module):
+         hidden_states: torch.Tensor,
+         forward_batch: ForwardBatch,
+     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
+-        if _is_cuda and self.attn_output_gate:
++        if _is_cuda and not is_maca() and self.attn_output_gate:
+             return self.forward_prepare_cuda_fused(
+                 positions=positions,
+                 hidden_states=hidden_states,
+diff --git a/python/sglang/srt/utils/common.py b/python/sglang/srt/utils/common.py
+index 62ad515..434f50b 100644
+--- a/python/sglang/srt/utils/common.py
++++ b/python/sglang/srt/utils/common.py
+@@ -157,6 +157,11 @@ def is_cuda():
+     return torch.cuda.is_available() and torch.version.cuda is not None
+ 
+ 
++@lru_cache(maxsize=1)
++def is_maca() -> bool:
++    return "metax" in torch.__version__
++
++
+ @lru_cache(maxsize=1)
+ def is_cuda_alike():
+     return is_cuda() or is_hip()
+diff --git a/research/bench/bench.py b/research/bench/bench.py
+index 5b0dd24..dc9f1a6 100644
+--- a/research/bench/bench.py
++++ b/research/bench/bench.py
+@@ -45,6 +45,8 @@ import time
+ from concurrent.futures import ThreadPoolExecutor
+ from pathlib import Path
+ 
++import re
++
+ import requests
+ 
+ import grade  # noqa: E402  (research/bench is on sys.path: script directory, or added by the controller)
+@@ -71,16 +73,27 @@ class GpuMemSampler:
+     def __init__(self, index: int, period: float = 0.05):
+         import pynvml
+ 
+-        pynvml.nvmlInit()
+-        self._nvml = pynvml
+-        self._h = pynvml.nvmlDeviceGetHandleByIndex(index)
++        self.index = index
++        try:
++            pynvml.nvmlInit()
++            self._h = pynvml.nvmlDeviceGetHandleByIndex(index)
++            self._nvml = pynvml
++        except pynvml.NVMLError_LibraryNotFound:
++            self._nvml = None
++            period = max(period, 0.5)
+         self.period = period
+         self.peak = 0
+         self._stop = threading.Event()
+         self._t = threading.Thread(target=self._run, daemon=True)
+ 
+     def _used(self):
+-        return self._nvml.nvmlDeviceGetMemoryInfo(self._h).used
++        if self._nvml is not None:
++            return self._nvml.nvmlDeviceGetMemoryInfo(self._h).used
++        report = subprocess.check_output(["mx-smi", "-i", str(self.index)], text=True)
++        match = re.search(r"(\d+)/\d+ MiB", report)
++        if match is None:
++            raise RuntimeError(f"GPU memory usage missing from mx-smi for device {self.index}")
++        return int(match.group(1)) * 1024**2
+ 
+     def _run(self):
+         while not self._stop.is_set():
+@@ -453,7 +466,8 @@ def main():
+         "inputs": {r["id"]: r["input_ids"] for r in passes[0]},
+         "repeats_rows": [[{k: r[k] for k in ("id", "latency_s", "server_e2e_s", "completion_tokens",
+                                              "spec_verify_ct", "finish_reason", "input_sha256", "level", "t_start", "t_end")}
+-                          | {"output_sha256": ids_sha256(r["output_ids"] or [])} for r in p] for p in passes],
++                          | {"output_sha256": ids_sha256(r["output_ids"] or []), "output_ids": r["output_ids"]}
++                          for r in p] for p in passes],
+     }
+     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+     with open(a.out, "w") as f:
+diff --git a/research/env.sh b/research/env.sh
+index e97636c..33acd20 100644
+--- a/research/env.sh
++++ b/research/env.sh
+@@ -11,18 +11,27 @@ export XINFER_SHARED=${XINFER_SHARED:-$SPECPILOT_DATA/shared}
+ export SPECPILOT_WORK=${SPECPILOT_WORK:-$SPECPILOT_DATA/work}
+ export XINFER_WORK=$SPECPILOT_WORK
+ export INFER_WORK=$SPECPILOT_WORK
+-export INFER_VENV=${INFER_VENV:-$XINFER_SHARED/venv}
+ export SPECPILOT_SETTING=${SPECPILOT_SETTING:-h100_c1_qwen38-27b_dflash2}
+ eval "$(python3 "$INFER_REPO/research/scripts/protocol_env.py")"
+ export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
+-# torch 2.13+cu130 needs an R580 driver; on older drivers it runs via NVIDIA's forward-compat libcuda
+-# (installed by scripts/setup_env.sh).
+-_COMPAT=$XINFER_SHARED/cuda-compat/usr/local/cuda-13.0/compat
+-_CU13=$INFER_VENV/lib/python3.11/site-packages/nvidia/cu13
+-if [ -e "$_COMPAT/libcuda.so.1" ]; then
+-  case ":${LD_LIBRARY_PATH:-}:" in *":$_COMPAT:"*) ;; *) export LD_LIBRARY_PATH=$_COMPAT${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH};; esac
++if [[ $SPECPILOT_SETTING == c500_cl_qwen38-27b_dflash2 ]]; then
++  export INFER_VENV=${INFER_VENV:-/opt/conda}
++  export PATH=$INFER_VENV/bin:$PATH VIRTUAL_ENV=$INFER_VENV
++  _MACA_PYTHON=$XINFER_SHARED/maca-python
++  if [[ -d $_MACA_PYTHON && :${PYTHONPATH:-}: != *":$_MACA_PYTHON:"* ]]; then
++    export PYTHONPATH=${PYTHONPATH:+$PYTHONPATH:}$_MACA_PYTHON
++  fi
++  unset _MACA_PYTHON
++else
++  export INFER_VENV=${INFER_VENV:-$XINFER_SHARED/venv}
++  # Use NVIDIA's forward-compat libcuda from scripts/setup_env.sh when available.
++  _COMPAT=$XINFER_SHARED/cuda-compat/usr/local/cuda-13.0/compat
++  _CU13=$INFER_VENV/lib/python3.11/site-packages/nvidia/cu13
++  if [ -e "$_COMPAT/libcuda.so.1" ]; then
++    case ":${LD_LIBRARY_PATH:-}:" in *":$_COMPAT:"*) ;; *) export LD_LIBRARY_PATH=$_COMPAT${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH};; esac
++  fi
++  export CUDA_HOME=$_CU13 PATH=$INFER_VENV/bin:$_CU13/bin:$PATH VIRTUAL_ENV=$INFER_VENV
+ fi
+-export CUDA_HOME=$_CU13 PATH=$INFER_VENV/bin:$_CU13/bin:$PATH VIRTUAL_ENV=$INFER_VENV
+ export HF_HOME=$XINFER_SHARED/hf HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
+ # Build caches. scripts/serve.sh gives every engine tree its own SGLANG_CACHE_DIR, TORCH_EXTENSIONS_DIR and
+ # SGLANG_JIT_CACHE_DIR; the defaults below only fill gaps. Content-keyed caches (Triton, Inductor, FlashInfer, DeepGEMM,
+diff --git a/scripts/build_engine.py b/scripts/build_engine.py
+index fc97a6f..bf252d6 100755
+--- a/scripts/build_engine.py
++++ b/scripts/build_engine.py
+@@ -70,6 +70,9 @@ def main() -> None:
+     if cfg["dspark"]:
+         overlay(REPO / "overlays" / "dspark_stock", out)
+     if which == "final":
++        shared_overlay = cfg["final"].get("overlay")
++        if shared_overlay:
++            overlay(REPO / "settings" / shared_overlay / "files", out)
+         overlay(REPO / "settings" / setting / "files", out)
+     sha = tree_sha(out)
+     (out / "TREE_SHA").write_text(sha + "\n")
+diff --git a/scripts/serve.sh b/scripts/serve.sh
+index 2ecefe4..acaa3a2 100755
+--- a/scripts/serve.sh
++++ b/scripts/serve.sh
+@@ -20,7 +20,7 @@ ENG=$SPECPILOT_WORK/engines/$SETTING-$KIND
+ LOG=$SPECPILOT_WORK/logs/server_${SETTING}_${ARM}_$PORT.log
+ mkdir -p "$(dirname "$LOG")"
+ # Engine import path, per-engine build caches, and for the final its env switches / block size / launch args.
+-EXPORTS=$(python3 - "$REPO" "$SETTING" "$KIND" "$ENG" "$XINFER_SHARED" <<'PY'
++EXPORTS=$(python3 - "$REPO" "$SETTING" "$KIND" "$ENG" "$XINFER_SHARED" "$ARM" <<'PY'
+ import json, shlex, sys
+ from pathlib import Path
+ repo, setting, kind, eng, shared = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
+@@ -30,7 +30,7 @@ own = shared / "cache/engines" / sha[:16]
+ env = {"XINFER_ENGINE": eng / "python", "XINFER_LAB": eng / "lab", "PYTHONPATH": f"{eng / 'python'}:{eng / 'lab'}",
+        "SGLANG_CACHE_DIR": own / "sglang", "SGLANG_JIT_CACHE_DIR": own / "sglang/jit",
+        "TORCH_EXTENSIONS_DIR": own / "torch_extensions", "SNAPSHOT_SHA": sha}
+-launch = []
++launch = cfg["stock"].get("launch_args", []) if sys.argv[6] == "stock" else []
+ if kind == "final":
+     f = cfg["final"]
+     env["SPECPILOT_BLOCK_SIZE"] = f["block_size"]
+@@ -42,9 +42,16 @@ for k, v in env.items():
+ print(f"LAUNCH=({' '.join(shlex.quote(x) for x in launch)})")
+ PY
+ )
+-PASS=(HOME="$HOME" USER="$USER" LOGNAME="$USER" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 TERM=dumb
++RUN_USER=${USER:-$(id -un)}
++PASS=(HOME="$HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 TERM=dumb
+       SPECPILOT_DATA="$SPECPILOT_DATA" XINFER_SHARED="$XINFER_SHARED" SPECPILOT_WORK="$SPECPILOT_WORK"
+       SPECPILOT_SETTING="$SETTING" CUDA_VISIBLE_DEVICES="$GPU" SPECPILOT_NCCL_PORT=$((PORT + 1)))
++if [[ $SETTING == c500_cl_qwen38-27b_dflash2 ]]; then
++  PASS+=(INFER_VENV="$INFER_VENV")
++  for name in MACA_PATH MACA_CLANG_PATH LD_LIBRARY_PATH; do
++    [[ -v $name ]] && PASS+=("$name=${!name}")
++  done
++fi
+ [ -n "${HF_TOKEN:-}" ] && PASS+=(HF_TOKEN="$HF_TOKEN")
+ echo "[serve] $SETTING $ARM on GPU $GPU port $PORT (engine $ENG, log $LOG)"
+ env -i "${PASS[@]}" bash -c '
+diff --git a/settings/c500_cl_qwen38-27b_dflash2/README.md b/settings/c500_cl_qwen38-27b_dflash2/README.md
+new file mode 100644
+index 0000000..cd3c802
+--- /dev/null
++++ b/settings/c500_cl_qwen38-27b_dflash2/README.md
+@@ -0,0 +1,40 @@
++# MetaX C500 Qwen3.8-27B + DFlash2
++
++Run inside the MACA SGLang image. Set `INFER_VENV` to the image's Python prefix
++(default `/opt/conda`). The launcher preserves the image's MACA library paths.
++Install Python compatibility packages, when needed, under
++`$SPECPILOT_DATA/shared/maca-python`. The assembled SpecPilot engine takes
++precedence on the import path. Use the image's PyTorch, Triton, and sgl_kernel.
++
++Put the two revisions listed in [config.json](config.json) under
++`$SPECPILOT_DATA/shared/models` using the configured directory names.
++
++```bash
++export SPECPILOT_DATA=/data/specpilot-data
++export INFER_VENV=/opt/conda
++"$INFER_VENV/bin/python" -m pip install --no-deps \
++  --target "$SPECPILOT_DATA/shared/maca-python" \
++  -r settings/c500_cl_qwen38-27b_dflash2/requirements-maca.txt
++export SPECPILOT_SETTING=c500_cl_qwen38-27b_dflash2
++bash scripts/serve.sh c500_cl_qwen38-27b_dflash2 ar 0
++bash scripts/stop.sh 30000
++bash scripts/serve.sh c500_cl_qwen38-27b_dflash2 stock 0
++bash scripts/stop.sh 30000
++bash scripts/serve.sh c500_cl_qwen38-27b_dflash2 final 0
++```
++
++This configuration uses BF16, Triton attention, and eager execution,
++with a 4096-token context and one active request. Stock verifies an 8-token chain. Final reuses the existing
++SpecPilot tree implementation with a 32-node budget and GDN path validation.
++W2 and two-level verification are disabled. The final configuration removes the
++inherited 4 GiB reserve for optional features outside this BF16 configuration.
++The static fraction is 0.95 and the KV token cap is 4096 for all three modes.
++
++All three modes generated 64 tokens on the C500 at temperature zero with the
++configured revisions. The stock chain matched the AR token IDs. The final tree
++matched after passing the ancestor mask to Triton attention. The original
++Triton path used a causal mask and first diverged at output position 38.
++
++AR captures a batch-size-1 decode graph with eager prefill. On MACA 3.1.0.14
++the 64-token greedy smoke test matched eager AR token for token. Set
++`stock.ar_flags` to an empty list to rerun the eager AR baseline.
+diff --git a/settings/c500_cl_qwen38-27b_dflash2/config.json b/settings/c500_cl_qwen38-27b_dflash2/config.json
+new file mode 100644
+index 0000000..4d5f119
+--- /dev/null
++++ b/settings/c500_cl_qwen38-27b_dflash2/config.json
+@@ -0,0 +1,81 @@
++{
++  "setting": "c500_cl_qwen38-27b_dflash2",
++  "hardware": "MetaX C500",
++  "regime": "single request (batch 1)",
++  "models": {
++    "target": {
++      "hf": "Qwen/Qwen3.8-27B",
++      "revision": "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0",
++      "dir": "Qwen3.8-27B"
++    },
++    "drafter": {
++      "hf": "z-lab/Qwen3.8-27B-DFlash2",
++      "revision": "50307d4c4cde6860d4eee73e2547cd786fe8e8a4",
++      "dir": "Qwen3.8-27B-DFlash2"
++    }
++  },
++  "precision": "bf16",
++  "concurrency_levels": [
++    1
++  ],
++  "keep_special_tokens": false,
++  "dspark": false,
++  "stock": {
++    "block_size": 8,
++    "server_flags": [
++      "--dtype",
++      "bfloat16",
++      "--grammar-backend",
++      "none",
++      "--sampling-backend",
++      "pytorch",
++      "--attention-backend",
++      "triton",
++      "--mem-fraction-static",
++      "0.95",
++      "--max-running-requests",
++      "1",
++      "--max-total-tokens",
++      "4096",
++      "--context-length",
++      "4096",
++      "--disable-cuda-graph",
++      "--disable-radix-cache"
++    ],
++    "spec_flags": [
++      "--speculative-algorithm",
++      "DFLASH"
++    ],
++    "ar_flags": [
++      "--cuda-graph-config",
++      "{\"decode\":{\"backend\":\"full\",\"max_bs\":1},\"prefill\":{\"backend\":\"disabled\"}}"
++    ],
++    "server_env": {
++      "SGLANG_IS_FLASHINFER_AVAILABLE": "0",
++      "SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK": "1",
++      "SGLANG_GDN_CHUNK_H_BV": "16",
++      "SGLANG_GDN_CHUNK_H_NUM_STAGES": "1",
++      "SGLANG_ENABLE_GDN_DECODE_FUSED_PROJ_CONV": "0",
++      "SGLANG_CUDA_COREDUMP_BEFORE_CRASH": "0",
++      "SGLANG_PYSPY_DUMP_BEFORE_CRASH": "0"
++    },
++    "launch_args": [
++      "--cuda-graph-config",
++      "{\"decode\":{\"backend\":\"full\",\"max_bs\":1},\"prefill\":{\"backend\":\"disabled\"}}"
++    ]
++  },
++  "final": {
++    "name": "bf16-tree32",
++    "block_size": 32,
++    "launch_args": [
++      "--cuda-graph-config",
++      "{\"decode\":{\"backend\":\"full\",\"max_bs\":1},\"prefill\":{\"backend\":\"disabled\"}}"
++    ],
++    "env": {
++      "SPECPILOT_TREE_MODE": "ddtree",
++      "SPECPILOT_TREE_GDN": "paths",
++      "SPECPILOT_X4_POST_KV_RESERVE_GIB": "0"
++    },
++    "overlay": "h100_c1_qwen38-27b_dflash2"
++  }
++}
+diff --git a/settings/c500_cl_qwen38-27b_dflash2/requirements-maca.txt b/settings/c500_cl_qwen38-27b_dflash2/requirements-maca.txt
+new file mode 100644
+index 0000000..fded256
+--- /dev/null
++++ b/settings/c500_cl_qwen38-27b_dflash2/requirements-maca.txt
+@@ -0,0 +1,10 @@
++huggingface-hub==1.33.0
++hf-xet==1.8.0
++jiter==0.18.0
++mistral-common==1.12.0
++openai==2.6.1
++openai-harmony==0.0.4
++regex==2026.9.29
++safetensors==0.8.0
++tokenizers==0.22.2
++transformers==5.12.1
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py
+index 2a7be20..69975e7 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/fused_sigmoid_gating_recurrent.py
+@@ -5,6 +5,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ 
+ 
+@@ -102,8 +104,8 @@ def fused_sigmoid_gating_delta_rule_update_kernel(
+     # the next PDL kernel so its prologue overlaps this whole body;
+     # consumers' own gdc_wait still fences on full completion.
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_wait()
++        gdc_launch_dependents()
+ 
+     i_h = i_hv // (HV // H)
+ 
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/layernorm_gated.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/layernorm_gated.py
+index d843ea2..040113c 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/layernorm_gated.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/fla/layernorm_gated.py
+@@ -18,6 +18,8 @@ import triton.language as tl
+ _D2_EARLY = bool(int(__import__("os").environ.get("SPECPILOT_D2_EARLY", "0").strip() or 0) & 2)
+ from einops import rearrange
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
+ from sglang.srt.model_executor.cuda_graph_config import (
+@@ -104,9 +106,9 @@ def _layer_norm_fwd_1pass_kernel(
+     D2_EARLY: tl.constexpr = False,
+ ):
+     if D2_EARLY:  # SPECPILOT_D2: let the next GEMM (PDL weight pre-staging) launch now
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+ 
+     # Map the program id to the starting row of X and Y it should compute.
+     row_start = tl.program_id(0) * ROWS_PER_BLOCK
+@@ -202,7 +204,7 @@ def _layer_norm_fwd_1pass_kernel(
+     tl.store(Y_base, y, mask=mask)
+ 
+     if USE_GDC:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+ 
+ @lru_cache
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/suffix_attention_merge.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/suffix_attention_merge.py
+index 844303c..81e036d 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/suffix_attention_merge.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/attention/suffix_attention_merge.py
+@@ -5,6 +5,8 @@ from __future__ import annotations
+ import torch
+ import triton
+ import triton.language as tl
++from sglang.kernels.triton_pdl import gdc_launch_dependents
++
+ 
+ # SPECPILOT_D2: SPECPILOT_D2_EARLY bitmask (1 add-norm, 2 gated norm, 4 WY, 8 attention)
+ _D2_EARLY = bool(int(__import__("os").environ.get("SPECPILOT_D2_EARLY", "0").strip() or 0) & 8)
+@@ -64,7 +66,7 @@ def _fused_suffix_attention_merge_kernel(
+     D2_EARLY: tl.constexpr = False,
+ ):
+     if D2_EARLY:  # SPECPILOT_D2: let the gate (and through it o_proj's weight pre-staging) launch now
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     token = tl.program_id(0)
+     q_head = tl.program_id(1)
+     kv_head = q_head // (NUM_Q_HEADS // NUM_KV_HEADS)
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/elementwise/elementwise.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/elementwise/elementwise.py
+index c5f4079..88bf38b 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/elementwise/elementwise.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/elementwise/elementwise.py
+@@ -2,6 +2,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ from sglang.srt.utils import is_hip
+ 
+@@ -393,8 +395,8 @@ def _fused_sigmoid_mul_kernel(
+ ):
+     """Fuse sigmoid(gate) * attn_output into a single kernel."""
+     if D2_EARLY:  # SPECPILOT_D2: PDL-launched; trigger o_proj's weight pre-staging, then wait for the producer
+-        tl.extra.cuda.gdc_launch_dependents()
+-        tl.extra.cuda.gdc_wait()
++        gdc_launch_dependents()
++        gdc_wait()
+     pid_row = tl.program_id(0).to(tl.int64)
+     pid_block = tl.program_id(1)
+ 
+@@ -488,7 +490,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
+     w = tl.load(gate_weight_ptr + offsets, mask=mask, other=0.0).to(tl.float32)
+ 
+     if USE_PDL:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+ 
+     h = tl.load(hidden_states_ptr + row_offset + offsets, mask=mask, other=0.0).to(
+         tl.float32
+@@ -502,7 +504,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
+         )
+ 
+     if USE_PDL:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+ 
+     gate_val = tl.sigmoid(tl.sum(h * w, axis=0))
+     result = gate_val * s
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/layernorm/specpilot_x3_norm.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/layernorm/specpilot_x3_norm.py
+index bdcd5b9..be8c76e 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/layernorm/specpilot_x3_norm.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/layernorm/specpilot_x3_norm.py
+@@ -10,6 +10,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ 
+ # Rows above this keep the stock kernel; 0 (unset) disables the path.
+@@ -34,13 +36,13 @@ def _x3_gemma_add_rmsnorm_kernel(
+     D2_EARLY: tl.constexpr = False,
+ ):
+     if D2_EARLY:  # SPECPILOT_D2
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     row = tl.program_id(0).to(tl.int64)
+     cols = tl.arange(0, BLOCK)
+     m = cols < N
+     w = tl.load(w_ptr + cols, m, 0.0).to(tl.float32)
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+     x = tl.load(x_ptr + row * stride_x + cols, m, 0.0).to(tl.float32)
+     r = tl.load(r_ptr + row * stride_r + cols, m, 0.0).to(tl.float32)
+     s = x + r
+@@ -49,7 +51,7 @@ def _x3_gemma_add_rmsnorm_kernel(
+     rstd = tl.rsqrt(var + eps)
+     y = s * rstd * (1.0 + w)
+     if USE_GDC:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     tl.store(x_ptr + row * stride_x + cols, y.to(x_ptr.dtype.element_ty), m)
+ 
+ 
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+index 1d9255f..87994f7 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/causal_conv1d_triton.py
+@@ -10,6 +10,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ from sglang.kernels.ops.mamba.specpilot_x3_conv import (  # SPECPILOT_X3
+     x3_conv_verify,
+@@ -650,8 +652,8 @@ def _causal_conv1d_update_kernel(
+ ):
+     # ruff: noqa: E501
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_wait()
++        gdc_launch_dependents()
+ 
+     idx_seq = tl.program_id(0)
+     if idx_seq >= batch:
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/specpilot_x3_conv.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/specpilot_x3_conv.py
+index e833c6d..d061f22 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/specpilot_x3_conv.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/kernels/ops/mamba/specpilot_x3_conv.py
+@@ -16,6 +16,8 @@ import torch
+ import triton
+ import triton.language as tl
+ 
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ from sglang.kernels.jit.utils import is_arch_support_pdl
+ 
+ # 0 (unset) keeps the stock causal_conv1d_update path.
+@@ -88,8 +90,8 @@ def _x3_conv_verify_kernel(
+     USE_GDC: tl.constexpr = False,
+ ):
+     if USE_GDC:
+-        tl.extra.cuda.gdc_wait()
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_wait()
++        gdc_launch_dependents()
+ 
+     idx_seq = tl.program_id(0)
+     idx_feats = tl.program_id(1) * BLOCK_N + tl.arange(0, BLOCK_N)
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/layers/layernorm.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/layers/layernorm.py
+index 082f84f..44f9177 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/layers/layernorm.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/layers/layernorm.py
+@@ -45,12 +45,14 @@ from sglang.srt.utils import (
+     is_flashinfer_available,
+     is_gfx1250_supported,
+     is_hip,
++    is_maca,
+     is_musa,
+     is_npu,
+     is_xpu,
+ )
+ 
+ _is_cuda = is_cuda()
++_is_maca = is_maca()
+ _is_flashinfer_available = is_flashinfer_available()
+ _is_hip = is_hip()
+ _is_musa = is_musa()
+@@ -103,6 +105,7 @@ if _is_cuda or _is_xpu or _is_musa:
+         _flashinfer_layernorm_available = False
+         _flashinfer_rmsnorm_quant_available = False
+ 
++if (_is_cuda or _is_xpu or _is_musa) and not _is_maca:
+     from sgl_kernel import (
+         fused_add_rmsnorm,
+         gemma_fused_add_rmsnorm,
+@@ -488,7 +491,7 @@ class RMSNorm(BaseFusedOp):
+                 except ImportError:
+                     self._fused_pad_kernel = None
+             self._forward_method = self.forward_aiter
+-        if force_native:
++        if force_native or _is_maca:
+             self._forward_method = self.forward_native
+ 
+     def forward_cuda(
+@@ -1145,6 +1148,8 @@ class GemmaRMSNorm(BaseFusedOp):
+         residual: Optional[torch.Tensor] = None,
+         post_residual_addition: Optional[torch.Tensor] = None,
+     ) -> Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
++        if _is_maca:
++            return self.forward_native(x, residual, post_residual_addition)
+         return self._forward_impl(x, residual, post_residual_addition)
+ 
+     def forward_hip(
+@@ -1316,6 +1321,8 @@ class Gemma3RMSNorm(BaseFusedOp):
+         return self.forward_native(x)
+ 
+     def forward_cuda(self, x, residual: Optional[torch.Tensor] = None):
++        if _is_maca:
++            return self.forward_native(x, residual)
+         if residual is not None:
+             # The decoder residual is token-major and contiguous. The fused
+             # kernel updates both tensors in place: x becomes the normalized
+@@ -1406,6 +1413,8 @@ class Gemma4RMSNorm(BaseFusedOp):
+         return self.forward_native(x)
+ 
+     def forward_cuda(self, x: torch.Tensor) -> torch.Tensor:
++        if _is_maca:
++            return self.forward_native(x)
+         if x.numel() == 0:
+             return x
+         needs_reshape = x.dim() != 2
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
+index 8669d29..41da589 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/model_executor/runner/decode_cuda_graph_runner.py
+@@ -1554,9 +1554,12 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
+ 
+             # Avoid enabling custom-mask modes during graph capture for backends that
+             # can express DFLASH verify via their built-in causal path.
+-            _, build_custom_mask = resolve_dflash_verify_mask_policy(
++            from sglang.srt.speculative.specpilot_tree import tree_enabled
++
++            backend_name, build_custom_mask = resolve_dflash_verify_mask_policy(
+                 self.model_runner.attn_backend
+             )
++            build_custom_mask |= tree_enabled() and backend_name == "TritonAttnBackend"
+             spec_info = DFlashVerifyInput(
+                 draft_token=None,
+                 positions=None,
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/models/qwen3_5.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/models/qwen3_5.py
+index 62f9209..f86e8b8 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/models/qwen3_5.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/models/qwen3_5.py
+@@ -119,6 +119,7 @@ from sglang.srt.utils import (
+     is_cuda,
+     is_gfx95_supported,
+     is_hip,
++    is_maca,
+     is_npu,
+     is_xpu,
+     make_layers,
+@@ -1458,7 +1459,7 @@ class Qwen3_5AttentionDecoderLayer(nn.Module):
+         hidden_states: torch.Tensor,
+         forward_batch: ForwardBatch,
+     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
+-        if _is_cuda and self.attn_output_gate:
++        if _is_cuda and not is_maca() and self.attn_output_gate:
+             return self.forward_prepare_cuda_fused(
+                 positions=positions,
+                 hidden_states=hidden_states,
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/dflash_worker_v2.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/dflash_worker_v2.py
+index cce2be5..b9504db 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -2584,6 +2584,12 @@ class DFlashWorkerV2(BaseSpecWorker):
+         assert self._draft_seq_lens_cpu_buf is not None
+ 
+         block_ids = self._draft_block_ids_buf[:bs]
++        c500_trace = os.getenv("SPECPILOT_C500_VERIFY_TRACE") == "1"
++        if c500_trace:
++            import time
++
++            torch.cuda.synchronize()
++            trace_start = time.perf_counter()
+         prefix_lens = batch.seq_lens
+         draft_bonus = draft_input.bonus_tokens  # SPECPILOT_D8R_TLV: the exact step drafts below the chain
+         draft_prefix = prefix_lens
+@@ -2910,6 +2916,9 @@ class DFlashWorkerV2(BaseSpecWorker):
+             batch.seq_lens_cpu = draft_input.nxt_kv_lens_cpu
+             batch.seq_lens_sum = int(draft_input.nxt_kv_lens_sum)
+ 
++        if c500_trace:
++            torch.cuda.synchronize()
++            trace_verify = time.perf_counter()
+         verify_forward_batch, _ = verify_input.prepare_for_verify(
+             batch, self.target_worker
+         )
+@@ -3001,6 +3010,9 @@ class DFlashWorkerV2(BaseSpecWorker):
+         if grammar_mask is not None:
+             grammar_mask.apply(logits_output.next_token_logits)
+ 
++        if c500_trace:
++            torch.cuda.synchronize()
++            trace_accept = time.perf_counter()
+         candidates = draft_tokens
+         tree_acc = None
+         if tree_step is not None:  # SPECPILOT_TREE: greedy longest-path tree accept
+@@ -3088,6 +3100,9 @@ class DFlashWorkerV2(BaseSpecWorker):
+                 chain_stride=block_size,
+             )
+ 
++        if c500_trace:
++            torch.cuda.synchronize()
++            trace_commit = time.perf_counter()
+         if self._need_mamba_verify_commit and not self._d8r_in_q:  # SPECPILOT_D8R_TLV: the Q-step commits nothing
+             assert seq_lens_pre_verify is not None
+             if new_seq_lens is None:
+@@ -3102,6 +3117,19 @@ class DFlashWorkerV2(BaseSpecWorker):
+ 
+         if new_seq_lens is None:
+             new_seq_lens = prefix_lens + commit_lens.to(prefix_lens.dtype)
++        if c500_trace:
++            torch.cuda.synchronize()
++            trace_end = time.perf_counter()
++            if tree_acc is not None:
++                logits = logits_output.next_token_logits.float()
++                top = logits.topk(5, dim=-1)
++                logger.info(
++                    "C500_VERIFY prefix=%s draft_ms=%.3f verify_ms=%.3f accept_ms=%.3f commit_ms=%.3f path=%s tokens=%s top_ids=%s top_logits=%s",
++                    prefix_lens.tolist(), 1000 * (trace_verify - trace_start),
++                    1000 * (trace_accept - trace_verify), 1000 * (trace_commit - trace_accept),
++                    1000 * (trace_end - trace_commit), tree_acc["path"].tolist(),
++                    candidates.tolist(), top.indices.tolist(), top.values.tolist(),
++                )
+         if on_publish is not None and not self._d8r_in_q:
+             on_publish(new_seq_lens)
+ 
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d3w_gdn.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d3w_gdn.py
+index 67dd3bd..376023f 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d3w_gdn.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d3w_gdn.py
+@@ -34,6 +34,8 @@ import os
+ import torch
+ import triton
+ import triton.language as tl
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ 
+ _D3W_GDN = os.environ.get("SPECPILOT_D3W_GDN", "0") not in ("", "0")
+ _D3W_PREP_WARPS = int(os.environ.get("SPECPILOT_D3W_PREP_WARPS", "8") or 8)
+@@ -228,7 +230,7 @@ def _d3w_prep_a_kernel(
+     # d8's prep on block A (rows 0..31) with the solve kept explicit: A^-1 = (I - X)(I + X^2)(I + X^4)(I + X^8)
+     # [(I + X^16)], Pf_AA = P_AA A^-1 (block B needs A^-1 rhs_A).
+     if PDL_OUT:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     i_n, i_hv = tl.program_id(0), tl.program_id(1)
+     G: tl.constexpr = HV // H
+     i_h = i_hv // G
+@@ -254,7 +256,7 @@ def _d3w_prep_a_kernel(
+     sbase = row * N + tt
+     gam = tl.sum(tl.where(anc_eq, b_g[None, :], 0.0), 1)
+     if PDL_IN:
+-        tl.extra.cuda.gdc_wait()  # conv output ready
++        gdc_wait()  # conv output ready
+     cb = c_ptr + toks[:, None] * sct
+     qb = tl.load(cb + i_h * K + o_k[None, :], mask=mv, other=0.0)
+     kb = tl.load(cb + H * K + i_h * K + o_k[None, :], mask=mv, other=0.0)
+@@ -343,7 +345,7 @@ def _d3w_state_a_kernel(
+ ):
+     # d8's state kernel on block A, plus u_A = A^-1 rhs_A for block B (same dot level as Pf_AA rhs_A)
+     if TRIGGER:
+-        tl.extra.cuda.gdc_launch_dependents()  # the block-B kernel launches and loads its h0 meanwhile
++        gdc_launch_dependents()  # the block-B kernel launches and loads its h0 meanwhile
+     i_n, i_hv = tl.program_id(0), tl.program_id(1)
+     G: tl.constexpr = HV // H
+     i_h = i_hv // G
+@@ -358,7 +360,7 @@ def _d3w_state_a_kernel(
+     zz = tl.load(z_ptr + toks[:, None] * szt + i_hv * szh + o_v[None, :], mask=mv, other=0.0).to(tl.float32)
+     w = tl.load(norm_w + o_v).to(tl.float32)
+     if PDL_IN:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+     if slot < 0:
+         return
+     row = tl.load(row_ptr + i_n).to(tl.int64)
+@@ -396,7 +398,7 @@ def _d3w_leaf_b_kernel(
+     # W = P_BA - Pf_BB X_BA (Pf_BA = W A^-1), Pf_BB = P_BB (leaves) or P_BB (I + X_BB)^-1 (general).
+     # Before the wait: h0 tile, gate, gating, ancestor sets (inputs of the layer, complete before the conv).
+     if TRIGGER:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     i_n, i_hv = tl.program_id(0), tl.program_id(1)
+     G: tl.constexpr = HV // H
+     i_h = i_hv // G
+@@ -441,7 +443,7 @@ def _d3w_leaf_b_kernel(
+     eBA = tl.where(ancBA, tl.exp(tl.where(ancBA, dBA, 0.0)), 0.0)
+     eBB = tl.where(eqBB, tl.exp(tl.where(eqBB, dBB, 0.0)), 0.0)
+     if PDL_IN:
+-        tl.extra.cuda.gdc_wait()  # block-A state done (=> prep and conv done)
++        gdc_wait()  # block-A state done (=> prep and conv done)
+     if slot < 0:
+         return
+     row = tl.load(row_ptr + i_n).to(tl.int64)
+@@ -502,7 +504,7 @@ def _d3w_state_ab_kernel(
+     # one program per (request, value head) after prepA: block A (d8 state + u_A = A^-1 rhs_A in registers), then
+     # block B (o_B = e^gam Qn_B h0 + W u_A + Pf_BB rhs_B, W and Pf_BB built here); one h0 tile for both blocks.
+     if TRIGGER:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     i_n, i_hv = tl.program_id(0), tl.program_id(1)
+     G: tl.constexpr = HV // H
+     i_h = i_hv // G
+@@ -547,7 +549,7 @@ def _d3w_state_ab_kernel(
+     eBA = tl.where(ancBA, tl.exp(tl.where(ancBA, dBA, 0.0)), 0.0)
+     eBB = tl.where(eqBB, tl.exp(tl.where(eqBB, dBB, 0.0)), 0.0)
+     if PDL_IN:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+     if slot < 0:
+         return
+     row = tl.load(row_ptr + i_n).to(tl.int64)
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_attn.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_attn.py
+index 3e8dc40..ee58205 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_attn.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_attn.py
+@@ -20,6 +20,8 @@ import os
+ import torch
+ import triton
+ import triton.language as tl
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ 
+ _D8_ATTN = os.environ.get("SPECPILOT_D8_ATTN", "0") not in ("", "0")
+ _D8_ATTN_SPLITS = int(os.environ.get("SPECPILOT_D8_ATTN_SPLITS", "8") or 8)
+@@ -43,7 +45,7 @@ def _d8_tree_attn_kernel(
+     SFX_F32: tl.constexpr = True,
+ ):
+     if PDL:
+-        tl.extra.cuda.gdc_launch_dependents()  # the combine kernel launches and loads the gate meanwhile
++        gdc_launch_dependents()  # the combine kernel launches and loads the gate meanwhile
+     i_qb, i_s, i_kv = tl.program_id(0), tl.program_id(1), tl.program_id(2)
+     rows = i_qb * BM + tl.arange(0, BM)
+     rvalid = rows < N * G
+@@ -123,7 +125,7 @@ def _d8_tree_attn_combine_kernel(
+     RB: tl.constexpr, HAS_GATE: tl.constexpr, PDL: tl.constexpr, TRIGGER: tl.constexpr = False,
+ ):
+     if TRIGGER:  # a PDL-launched o_proj GEMM may pre-stage its weights now (it waits for this kernel's output)
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     # merge the S + 1 partials of RB rows of one KV head, sigmoid output gate, bf16 store
+     i_r, i_kv = tl.program_id(0), tl.program_id(1)
+     rows = i_r * RB + tl.arange(0, RB)
+@@ -135,7 +137,7 @@ def _d8_tree_attn_combine_kernel(
+         gt = tl.load(gate_ptr + tok[:, None].to(tl.int64) * sg_t + hq[:, None] * sg_h + dd[None, :],
+                      mask=rvalid[:, None], other=0.0).to(tl.float32)
+     if PDL:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+     qb = rows // BM
+     rr = rows % BM
+     base = (i_kv * QB + qb) * (S + 1)
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_gdn.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_gdn.py
+index 88fdf07..6c6deb4 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_gdn.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_d8_gdn.py
+@@ -26,6 +26,8 @@ import os
+ import torch
+ import triton
+ import triton.language as tl
++from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++
+ 
+ _D8_GDN = os.environ.get("SPECPILOT_D8_GDN", "0") not in ("", "0")
+ _D8_CONV_BN = int(os.environ.get("SPECPILOT_D8_CONV_BN", "64") or 64)
+@@ -102,7 +104,7 @@ def _d8_tree_conv_kernel(
+     # _tree_conv_tm_kernel (specpilot_db_conv) with the conv ancestors from the tree meta (same values, same
+     # accumulation order and dtypes: bitwise equal) and an early PDL trigger so the prep kernel launches meanwhile.
+     if PDL:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     b = tl.program_id(0).to(tl.int64)
+     fb = tl.program_id(1)
+     slot = tl.load(cs_idx_ptr + b).to(tl.int64)
+@@ -162,7 +164,7 @@ def _d8_prep_kernel(
+     PDL_IN: tl.constexpr, PDL_OUT: tl.constexpr,
+ ):
+     if PDL_OUT:
+-        tl.extra.cuda.gdc_launch_dependents()  # the state kernel may start loading h0 now
++        gdc_launch_dependents()  # the state kernel may start loading h0 now
+     i_n, i_hv = tl.program_id(0), tl.program_id(1)
+     G: tl.constexpr = HV // H
+     i_h = i_hv // G
+@@ -187,7 +189,7 @@ def _d8_prep_kernel(
+     o_k = tl.arange(0, K)
+     o_vv = tl.arange(0, V)
+     if PDL_IN:
+-        tl.extra.cuda.gdc_wait()  # conv output ready
++        gdc_wait()  # conv output ready
+     cb = c_ptr + toks[:, None] * sct
+     qb = tl.load(cb + i_h * K + o_k[None, :], mask=mv, other=0.0)
+     kb = tl.load(cb + H * K + i_h * K + o_k[None, :], mask=mv, other=0.0)
+@@ -252,7 +254,7 @@ def _d8_state_kernel(
+     PDL_IN: tl.constexpr, TRIGGER: tl.constexpr = False,
+ ):
+     if TRIGGER:
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     # one program per (request, value head), full V row: state tile + gate loaded before the dependency wait
+     # (overlapping the prep kernel), then o = e^gam (Qn h0) + Pf beta (v - e^gam Kn h0) and the gated RMSNorm.
+     i_n, i_hv = tl.program_id(0), tl.program_id(1)
+@@ -273,7 +275,7 @@ def _d8_state_kernel(
+     h_mid = r1.to(tl.bfloat16)
+     h_lo = (r1 - h_mid.to(tl.float32)).to(tl.bfloat16)
+     if PDL_IN:
+-        tl.extra.cuda.gdc_wait()
++        gdc_wait()
+     if slot < 0:
+         return
+     row = tl.load(row_ptr + i_n).to(tl.int64)
+diff --git a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_tree_gdn.py b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_tree_gdn.py
+index 8a665bf..adc9365 100644
+--- a/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_tree_gdn.py
++++ b/settings/h100_c1_qwen38-27b_dflash2/files/python/sglang/srt/speculative/specpilot_tree_gdn.py
+@@ -13,6 +13,9 @@ import os
+ 
+ import triton
+ import triton.language as tl
++from sglang.kernels.triton_pdl import gdc_launch_dependents
++from sglang.srt.utils import is_maca
++
+ 
+ # SPECPILOT_K: tree-WY verify (SPECPILOT_K_GDN_WY=1) and commit launch width (SPECPILOT_K_COMMIT_BV); read once at import.
+ _K_GDN_WY = os.environ.get("SPECPILOT_K_GDN_WY", "0") not in ("", "0")
+@@ -164,10 +167,11 @@ def _gdn_tree_wy_kernel(
+     BK: tl.constexpr,
+     BV: tl.constexpr,
+     MAXD: tl.constexpr,  # SPECPILOT_X4: max tree depth (<= N - 1); bounds the ancestor walk and the X^16 factor
++    FP32_DOT_PRECISION: tl.constexpr,
+     D2_EARLY: tl.constexpr = False,
+ ):
+     if D2_EARLY:  # SPECPILOT_D2: let the gated norm (and through it out_proj's weight pre-staging) launch now
+-        tl.extra.cuda.gdc_launch_dependents()
++        gdc_launch_dependents()
+     # SPECPILOT_K_GDN_WY tree-WY: the gated delta rule of every node along its own root path, for the whole tree at once.
+     # With Anc[t,s] = s is an ancestor of t (strict), gam_t = sum of g over t's root path (incl. t), A = Kn h0:
+     #   v' = (I + diag(beta) Lr)^-1 beta (v - e^gam A),   Lr[t,s] = Anc[t,s] e^(gam_t - gam_s) (kn_s . kn_t)
+@@ -246,18 +250,18 @@ def _gdn_tree_wy_kernel(
+     egam = tl.exp(gam)
+     rhs = b_beta[:, None] * (b_vr.to(tl.float32) - egam[:, None] * b_A)
+     # (I + X)^-1 rhs = (I - X)(I + X^2)(I + X^4)(I + X^8) rhs, applied right to left to the [NP, BV] rhs
+-    X2 = tl.dot(X, X, input_precision="tf32x3")
+-    X4 = tl.dot(X2, X2, input_precision="tf32x3")
+-    X8 = tl.dot(X4, X4, input_precision="tf32x3")
++    X2 = tl.dot(X, X, input_precision=FP32_DOT_PRECISION)
++    X4 = tl.dot(X2, X2, input_precision=FP32_DOT_PRECISION)
++    X8 = tl.dot(X4, X4, input_precision=FP32_DOT_PRECISION)
+     r = rhs
+     if NP > 16 and MAXD >= 16:  # depth >= 16 possible: one more factor (I + X^16); else X^16 == 0 exactly
+-        X16 = tl.dot(X8, X8, input_precision="tf32x3")
+-        r = r + tl.dot(X16, r, input_precision="tf32x3")
+-    r = r + tl.dot(X8, r, input_precision="tf32x3")
+-    r = r + tl.dot(X4, r, input_precision="tf32x3")
+-    r = r + tl.dot(X2, r, input_precision="tf32x3")
+-    vp = r - tl.dot(X, r, input_precision="tf32x3")
+-    b_o = egam[:, None] * b_QH + tl.dot(P, vp, input_precision="tf32x3")
++        X16 = tl.dot(X8, X8, input_precision=FP32_DOT_PRECISION)
++        r = r + tl.dot(X16, r, input_precision=FP32_DOT_PRECISION)
++    r = r + tl.dot(X8, r, input_precision=FP32_DOT_PRECISION)
++    r = r + tl.dot(X4, r, input_precision=FP32_DOT_PRECISION)
++    r = r + tl.dot(X2, r, input_precision=FP32_DOT_PRECISION)
++    vp = r - tl.dot(X, r, input_precision=FP32_DOT_PRECISION)
++    b_o = egam[:, None] * b_QH + tl.dot(P, vp, input_precision=FP32_DOT_PRECISION)
+     tl.store(o + (toks[:, None] * HV + i_hv) * V + o_v[None, :], b_o.to(o.dtype.element_ty), mask=mv)
+     sbase = row * N + tt
+     tl.store(v_out + (sbase[:, None] * HV + i_hv) * V + o_v[None, :], b_vr, mask=mv)
+@@ -323,7 +327,8 @@ def gdn_tree_paths_verify(
+             scratch_rows, kn_buf, v_buf, g_buf, beta_buf, scale, softplus_beta, softplus_threshold,
+             q.stride(1), k.stride(1), v.stride(1), a.stride(-2), b.stride(-2),
+             N=N, NP=max(16, triton.next_power_of_2(N)), H=H, HV=HV, K=K, V=V, BK=BK, BV=BVW,
+-            MAXD=_x4_max_depth(N), num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY,
++            MAXD=_x4_max_depth(N), FP32_DOT_PRECISION="ieee" if is_maca() else "tf32x3",
++            num_warps=n_warps, num_stages=1, D2_EARLY=_D2_EARLY,
+         )
+         return o
+     _gdn_tree_paths_kernel[(NV, bs * N, HV)](

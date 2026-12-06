@@ -1,0 +1,18 @@
+/opt/conda/lib/python3.10/site-packages/torch/cuda/__init__.py:62: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+{"shape": "gate_up", "layout": "transposed-weight", "baseline_ms": 0.258107990026474, "ms": 0.2465980052947998, "speedup": 1.0466750925982324, "different": 5771}
+{"shape": "gate_up", "layout": "transposed-output", "baseline_ms": 0.258107990026474, "ms": 0.30167800188064575, "speedup": 0.8555744483105879, "different": 31}
+{"shape": "gate_up", "layout": "split-n-2", "baseline_ms": 0.258107990026474, "ms": 0.2851020097732544, "speedup": 0.9053180306647115, "different": 14}
+{"shape": "gate_up", "layout": "split-n-4", "baseline_ms": 0.258107990026474, "ms": 0.31716200709342957, "speedup": 0.8138048828479023, "different": 6459}
+{"shape": "down", "layout": "transposed-weight", "baseline_ms": 0.1367100030183792, "ms": 0.13348600268363953, "speedup": 1.0241523475864398, "different": 1693}
+{"shape": "down", "layout": "transposed-output", "baseline_ms": 0.1367100030183792, "ms": 0.15471599996089935, "speedup": 0.8836190378042948, "different": 1686}
+{"shape": "down", "layout": "split-n-2", "baseline_ms": 0.1367100030183792, "ms": 0.15249599516391754, "speedup": 0.896482578912515, "different": 1686}
+{"shape": "down", "layout": "split-n-4", "baseline_ms": 0.1367100030183792, "ms": 0.1790419965982437, "speedup": 0.7635638878913186, "different": 1678}
+{"shape": "qkvz", "layout": "transposed-weight", "baseline_ms": 0.1376820057630539, "ms": 0.12121199816465378, "speedup": 1.1358777006219083, "different": 2874}
+{"shape": "qkvz", "layout": "transposed-output", "baseline_ms": 0.1376820057630539, "ms": 0.19408799707889557, "speedup": 0.7093792910186353, "different": 2868}
+{"shape": "qkvz", "layout": "split-n-2", "baseline_ms": 0.1376820057630539, "ms": 0.16092200577259064, "speedup": 0.8555822126504022, "different": 1902}
+{"shape": "qkvz", "layout": "split-n-4", "baseline_ms": 0.1376820057630539, "ms": 0.17227600514888763, "speedup": 0.799194325664005, "different": 1902}
+{"shape": "gdn_out", "layout": "transposed-weight", "baseline_ms": 0.05986399948596954, "ms": 0.05998599901795387, "speedup": 0.9979661998802785, "different": 638}
+{"shape": "gdn_out", "layout": "transposed-output", "baseline_ms": 0.05986399948596954, "ms": 0.0766180008649826, "speedup": 0.7813307422555019, "different": 630}
+{"shape": "gdn_out", "layout": "split-n-2", "baseline_ms": 0.05986399948596954, "ms": 0.07455199956893921, "speedup": 0.8029831504467231, "different": 629}
+{"shape": "gdn_out", "layout": "split-n-4", "baseline_ms": 0.05986399948596954, "ms": 0.09523200243711472, "speedup": 0.6286122096981002, "different": 626}

@@ -1,0 +1,17 @@
+{
+  "tag": "c500-sglang-tree-device-ar-tlv-readonly-native-q16-20-qwy-attn-unroll-down-gate-wide-repeat2",
+  "passes": [
+    {
+      "pass": 1,
+      "exact_requests": 20,
+      "geomean_vs_ar": 1.709441268452351,
+      "wall_tok_s": 33.45996970363289
+    },
+    {
+      "pass": 2,
+      "exact_requests": 20,
+      "geomean_vs_ar": 1.7065797182870195,
+      "wall_tok_s": 33.37023640024421
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+--- a/python/sglang/srt/speculative/specpilot_d8_attn.py
++++ b/python/sglang/srt/speculative/specpilot_d8_attn.py
+@@ -21,9 +21,11 @@
+ import triton
+ import triton.language as tl
+ from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
++from sglang.srt.utils import is_maca
+ 
+ 
+ _D8_ATTN = os.environ.get("SPECPILOT_D8_ATTN", "0") not in ("", "0")
++_C500_SPLIT_TREE_ATTN = os.environ.get("SPECPILOT_C500_SPLIT_TREE_ATTN") == "1"
+ _D8_ATTN_SPLITS = int(os.environ.get("SPECPILOT_D8_ATTN_SPLITS", "8") or 8)
+ _D8_ATTN_BM = int(os.environ.get("SPECPILOT_D8_ATTN_BM", "64") or 64)
+ _D8_ATTN_BN = int(os.environ.get("SPECPILOT_D8_ATTN_BN", "64") or 64)
+@@ -33,7 +35,7 @@
+ 
+ 
+ def enabled() -> bool:
+-    return _D8_ATTN
++    return _D8_ATTN or (_C500_SPLIT_TREE_ATTN and is_maca())
+ 
+ 
+ @triton.jit
+@@ -43,6 +45,7 @@
+     N: tl.constexpr, NP: tl.constexpr, G: tl.constexpr, HKV: tl.constexpr, D: tl.constexpr,
+     BM: tl.constexpr, BN: tl.constexpr, S: tl.constexpr, QB: tl.constexpr, PDL: tl.constexpr,
+     SFX_F32: tl.constexpr = True,
++    PACKED_TREE: tl.constexpr = False,
+ ):
+     if PDL:
+         gdc_launch_dependents()  # the combine kernel launches and loads the gate meanwhile
+@@ -82,18 +85,29 @@
+             acc = acc * alpha[:, None] + tl.dot(p.to(vb.dtype), vb)
+             m_i = m_new
+             kj = kn
+-    else:  # tree suffix: node slots + per-row ancestor-or-self mask from the suffix page table
++    else:
+         nn = tl.arange(0, NP)
+         nval = nn < N
+-        nlen = tl.minimum(tl.maximum(tl.load(slen_ptr + nn, mask=nval, other=1), 1), N)
+-        nslot = tl.load(st_ptr + nn * sst + (nlen - 1), mask=nval, other=-1)
++        if PACKED_TREE:
++            # Triton's target-verify metadata packs one row per node over the
++            # whole prefix plus suffix. The suffix columns are the tree mask.
++            L = tl.minimum(tl.maximum(tl.load(plen_ptr), 0), P_W)
++            nslot = tl.load(st_ptr + nn, mask=nval, other=-1)
++            valid = rvalid[:, None] & nval[None, :]
++            offset = tok[:, None] * (L + N) + L + nn[None, :]
++            vis = tl.load(slen_ptr + offset, mask=valid, other=0) != 0
++            # The graph capture's placeholder mask has no real tree.
++            vis = (vis | (tok[:, None] == nn[None, :])) & valid
++        else:
++            nlen = tl.minimum(tl.maximum(tl.load(slen_ptr + nn, mask=nval, other=1), 1), N)
++            nslot = tl.load(st_ptr + nn * sst + (nlen - 1), mask=nval, other=-1)
++            rlen = tl.minimum(tl.load(slen_ptr + tok, mask=rvalid, other=0), N)
++            vis = tl.zeros([BM, NP], tl.int1)
++            for kk in tl.static_range(N):
++                e = tl.load(st_ptr + tok * sst + kk, mask=rvalid & (kk < rlen), other=-2)
++                vis = vis | (e[:, None] == nslot[None, :])
++            vis = vis & nval[None, :]
+         nslot = tl.where(nval, tl.minimum(tl.maximum(nslot, 0), NSLOT - 1), -1)
+-        rlen = tl.minimum(tl.load(slen_ptr + tok, mask=rvalid, other=0), N)
+-        vis = tl.zeros([BM, NP], tl.int1)
+-        for kk in tl.static_range(N):
+-            e = tl.load(st_ptr + tok * sst + kk, mask=rvalid & (kk < rlen), other=-2)
+-            vis = vis | (e[:, None] == nslot[None, :])
+-        vis = vis & nval[None, :]
+         ns64 = tl.maximum(nslot, 0).to(tl.int64)
+         kb = tl.load(k_ptr + ns64[:, None] * sk_t + i_kv * sk_h + dd[None, :], mask=nval[:, None], other=0.0)
+         s = tl.dot(q, tl.trans(kb)) * qk_scale
+@@ -175,10 +189,14 @@
+ 
+ 
+ def tree_attention(q, k_cache, v_cache, page_table, prefix_len, sfx_table, sfx_len, gate, scale, n_nodes,
+-                   splits=None, bm=None, bn=None, num_warps=None, rb=None, pdl=True, sfx_f32=True):
++                   splits=None, bm=None, bn=None, num_warps=None, rb=None, pdl=True, sfx_f32=True,
++                   packed_tree=False):
+     """bs 1. q [N, HQ, D] (any token / head stride, unit dim stride); k/v_cache [slots, HKV, D]; page_table [P] int32
+     prefix slots (page size 1); prefix_len [1] int32; sfx_table [N, N] int32 suffix slots per row (valid first, the
+-    row's own slot last); sfx_len [N] int32; gate [N, HQ, D] view or None. Returns out [N, HQ * D] (gated)."""
++    row's own slot last); sfx_len [N] int32; gate [N, HQ, D] view or None.
++    With packed_tree, sfx_table is a flat [N] node slot vector and sfx_len is
++    the packed Triton verify mask [N * (prefix_len + N)].
++    Returns out [N, HQ * D] (gated)."""
+     S = splits or _D8_ATTN_SPLITS
+     BM = bm or _D8_ATTN_BM
+     BN = bn or _D8_ATTN_BN
+@@ -201,12 +219,13 @@
+         q.stride(0), q.stride(1), k_cache.stride(0), k_cache.stride(1), page_table.stride(-1), sfx_table.stride(0),
+         page_table.shape[-1], k_cache.shape[0],
+         N=N, NP=max(16, triton.next_power_of_2(N)), G=G, HKV=HKV, D=D, BM=BM, BN=BN, S=S, QB=QB, PDL=pdl, SFX_F32=sfx_f32,
+-        num_warps=nw, num_stages=2,
++        PACKED_TREE=packed_tree, num_warps=nw, num_stages=1 if packed_tree else 2,
+     )
+     kw = {"launch_pdl": True} if pdl else {}
+     _d8_tree_attn_combine_kernel[(triton.cdiv(N * G, RB), HKV)](
+         g, out, pacc, pml, g.stride(0), g.stride(1), out.stride(0),
+-        N=N, G=G, D=D, BM=BM, S=S, QB=QB, RB=RB, HAS_GATE=gate is not None, PDL=pdl, TRIGGER=_D8_TRIGGER, num_warps=4,
++        N=N, G=G, D=D, BM=BM, S=S, QB=QB, RB=RB, HAS_GATE=gate is not None, PDL=pdl,
++        TRIGGER=_D8_TRIGGER and pdl, num_warps=4,
+         **kw,
+     )
+     return out
+@@ -229,13 +248,57 @@
+     """SPECPILOT_D8_ATTN hook for Qwen3_5AttentionDecoderLayer.self_attention (tree target verify, batch 1): stores
+     the step's K/V like the FA3 backend, runs the tree attention (+ PDL combine/gate kernel) and returns the gated
+     output [T, HQ * D] (input of o_proj), or None to run the parent path."""
+-    if not _D8_ATTN or not forward_batch.forward_mode.is_target_verify():
++    if not enabled() or not forward_batch.forward_mode.is_target_verify():
+         return None
+     from sglang.srt.mem_cache.memory_pool import KVWriteLoc
+     from sglang.srt.model_executor.forward_context import get_attn_backend
+ 
+     backend = get_attn_backend()
+     fa = getattr(backend, "full_attn_backend", backend)
++    if _C500_SPLIT_TREE_ATTN and is_maca():
++        from sglang.srt.layers.attention.triton_backend import TritonAttnBackend
++        from sglang.srt.speculative.specpilot_tree import tree_enabled
++
++        if isinstance(fa, TritonAttnBackend) and tree_enabled() and forward_batch.spec_algorithm.is_dflash():
++            md = fa.forward_metadata
++            N = int(forward_batch.spec_info.draft_token_num)
++            HQ, HKV, D = attn.tp_q_head_num, attn.tp_k_head_num, attn.head_dim
++            if (
++                forward_batch.batch_size != 1
++                or q.shape[0] != N
++                or not 1 < N <= 32
++                or fa.page_size != 1
++                or fa.dcp_size != 1
++                or fa.use_mla
++                or md.custom_mask is None
++                or md.out_cache_loc_full_physical is not None
++                or attn.logit_cap
++                or attn.is_cross_attention
++                or attn.head_dim != attn.v_head_dim
++                or attn.k_scale is not None
++                or attn.v_scale is not None
++                or (attn.sliding_window_size is not None and attn.sliding_window_size > -1)
++            ):
++                return None
++            key_cache, value_cache = fa.token_to_kv_pool.get_kv_buffer(attn.layer_id)
++            if key_cache.dtype != torch.bfloat16 or q.dtype != torch.bfloat16:
++                return None
++            loc = forward_batch.out_cache_loc
++            fa._set_kv_buffer(
++                forward_batch,
++                attn,
++                KVWriteLoc(loc, md.swa_out_cache_loc),
++                k.view(N, HKV, D),
++                v.view(N, HKV, D),
++            )
++            _why(f"C500 Triton split tree active: N={N} HQ={HQ} HKV={HKV} D={D}")
++            return tree_attention(
++                q.view(N, HQ, D), key_cache, value_cache, md.kv_indices, md.kv_indptr[1:2],
++                loc, md.custom_mask, gate.view(N, HQ, D) if gate is not None else None,
++                attn.scaling, N, bm=32, bn=32, num_warps=4, pdl=False, packed_tree=True,
++            )
++    if not _D8_ATTN:
++        return None
+     expand = getattr(fa, "forward_metadata_spec_decode_expand", None)
+     md = getattr(fa, "forward_metadata", None)
+     if expand is None or md is None:

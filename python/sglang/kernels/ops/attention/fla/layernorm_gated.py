@@ -15,6 +15,8 @@ import triton
 import triton.language as tl
 from einops import rearrange
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
 from sglang.srt.model_executor.cuda_graph_config import (
@@ -100,7 +102,7 @@ def _layer_norm_fwd_1pass_kernel(
     USE_GDC: tl.constexpr = False,
 ):
     if USE_GDC:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
 
     # Map the program id to the starting row of X and Y it should compute.
     row_start = tl.program_id(0) * ROWS_PER_BLOCK
@@ -196,7 +198,7 @@ def _layer_norm_fwd_1pass_kernel(
     tl.store(Y_base, y, mask=mask)
 
     if USE_GDC:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
 
 
 @lru_cache

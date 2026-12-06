@@ -1,0 +1,14 @@
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -3119,6 +3119,11 @@
+                 tree_acc=tree_acc,
+             )
+ 
++        state_dir = os.environ.get("SPECPILOT_C500_BRANCH_STATE_DIR")
++        if state_dir and tree_acc is not None and batch.reqs[0].rid == "mmlu-branch-probe":
++            from sglang.srt.speculative.branch_state_probe import dump
++
++            dump(state_dir, self.target_worker.model_runner, batch, prefix_lens, tree_step, tree_acc, logits_output.next_token_logits)
+         if new_seq_lens is None:
+             new_seq_lens = prefix_lens + commit_lens.to(prefix_lens.dtype)
+         if c500_trace:

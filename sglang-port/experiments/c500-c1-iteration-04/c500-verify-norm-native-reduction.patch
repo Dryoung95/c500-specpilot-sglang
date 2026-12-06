@@ -1,0 +1,92 @@
+--- a/python/sglang/srt/layers/layernorm.py
++++ b/python/sglang/srt/layers/layernorm.py
+@@ -14,6 +14,7 @@
+ """Fused operators for normalization layers."""
+ 
+ import logging
++import os
+ from functools import lru_cache
+ from typing import Optional, Tuple, Union
+ 
+@@ -53,6 +54,7 @@
+ 
+ _is_cuda = is_cuda()
+ _is_maca = is_maca()
++_C500_VERIFY_NORM = os.environ.get("SPECPILOT_C500_VERIFY_NORM") == "1"
+ _is_flashinfer_available = is_flashinfer_available()
+ _is_hip = is_hip()
+ _is_musa = is_musa()
+@@ -1149,6 +1151,23 @@
+         post_residual_addition: Optional[torch.Tensor] = None,
+     ) -> Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
+         if _is_maca:
++            if (
++                _C500_VERIFY_NORM
++                and residual is not None
++                and post_residual_addition is None
++                and x.dim() == 2
++                and x.shape == residual.shape == (32, 5120)
++                and x.dtype == residual.dtype == torch.bfloat16
++                and x.stride(-1) == residual.stride(-1) == 1
++            ):
++                from sglang.kernels.ops.layernorm.c500_verify_norm import add_norm
++
++                from sglang.srt.model_executor.runner_utils.capture_mode import (
++                    get_is_capture_mode,
++                )
++
++                if get_is_capture_mode():
++                    return add_norm(x, residual, self.weight, self.variance_epsilon)
+             return self.forward_native(x, residual, post_residual_addition)
+         return self._forward_impl(x, residual, post_residual_addition)
+ 
+--- /dev/null
++++ b/python/sglang/kernels/ops/layernorm/c500_verify_norm.py
+@@ -0,0 +1,47 @@
++"""Fuse elementwise Gemma RMSNorm operations around the native MACA reduction."""
++import torch
++import triton
++import triton.language as tl
++
++
++@triton.jit
++def _prepare(x, residual, summed, squares, sx, sr, width: tl.constexpr, block: tl.constexpr):
++    row = tl.program_id(0)
++    col = tl.program_id(1) * block + tl.arange(0, block)
++    i = row * width + col
++    mask = col < width
++    a = tl.load(x + row * sx + col, mask, 0).to(tl.float32)
++    b = tl.load(residual + row * sr + col, mask, 0).to(tl.float32)
++    s = (a + b).to(tl.bfloat16)
++    tl.store(summed + i, s, mask)
++    sf = s.to(tl.float32)
++    tl.store(squares + i, sf * sf, mask)
++
++
++@triton.jit
++def _finish(summed, inv_rms, weight, out, width: tl.constexpr, block: tl.constexpr):
++    row = tl.program_id(0)
++    col = tl.program_id(1) * block + tl.arange(0, block)
++    i = row * width + col
++    mask = col < width
++    s = tl.load(summed + i, mask, 0).to(tl.float32)
++    inv = tl.load(inv_rms + row)
++    w = tl.load(weight + col, mask, 0).to(tl.float32)
++    tl.store(out + i, (s * inv) * (1.0 + w), mask)
++
++
++def add_norm(x, residual, weight, eps):
++    rows, width = x.shape
++    assert rows == 32 and width == 5120
++    summed = torch.empty_like(x, memory_format=torch.contiguous_format)
++    squares = torch.empty_like(summed, dtype=torch.float32)
++    out = torch.empty_like(summed)
++    block = 256
++    grid = (rows, triton.cdiv(width, block))
++    _prepare[grid](x, residual, summed, squares, x.stride(0), residual.stride(0), width, block,
++                   enable_fp_fusion=False)
++    # Keep PyTorch's mean and rsqrt: replacing their reduction and rounding
++    # order changed target tokens in the fused one-kernel candidate.
++    inv_rms = (squares.mean(dim=-1, keepdim=True) + eps).rsqrt()
++    _finish[grid](summed, inv_rms, weight, out, width, block, enable_fp_fusion=False)
++    return out, summed

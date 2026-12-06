@@ -2,6 +2,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.kernels.triton_pdl import gdc_launch_dependents, gdc_wait
+
 from sglang.kernels.jit.utils import is_arch_support_pdl
 from sglang.srt.utils import is_hip
 
@@ -393,8 +395,8 @@ def _fused_sigmoid_mul_kernel(
 ):
     """Fuse sigmoid(gate) * attn_output into a single kernel."""
     if D2_EARLY:  # SPECPILOT_D2: PDL-launched; trigger o_proj's weight pre-staging, then wait for the producer
-        tl.extra.cuda.gdc_launch_dependents()
-        tl.extra.cuda.gdc_wait()
+        gdc_launch_dependents()
+        gdc_wait()
     pid_row = tl.program_id(0).to(tl.int64)
     pid_block = tl.program_id(1)
 
@@ -488,7 +490,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
     w = tl.load(gate_weight_ptr + offsets, mask=mask, other=0.0).to(tl.float32)
 
     if USE_PDL:
-        tl.extra.cuda.gdc_wait()
+        gdc_wait()
 
     h = tl.load(hidden_states_ptr + row_offset + offsets, mask=mask, other=0.0).to(
         tl.float32
@@ -502,7 +504,7 @@ def _fused_gate_sigmoid_mul_add_kernel(
         )
 
     if USE_PDL:
-        tl.extra.cuda.gdc_launch_dependents()
+        gdc_launch_dependents()
 
     gate_val = tl.sigmoid(tl.sum(h * w, axis=0))
     result = gate_val * s
